@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PixelKit · 像素画工坊</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <b
+      ><svg viewBox="0 0 16 16" width="36" shape-rendering="crispEdges">
+        <path fill="#593bc7" d="M1 2h3v2h8V2h3v11h-2v2H3v-2H1z" />
+        <path fill="white" d="M4 7h2v3H4zm6 0h2v3h-2zM7 11h2v1H7z" /></svg
+      >PixelKit</b
+    ><span>本地处理 · 图片不会上传</span>
+  </header>
+  <main>
+    <h1>图片转像素画</h1>
+    <p>拖入图片或按 Ctrl + V 粘贴，调整像素和配色，导出 PNG。</p>
+    <div class="layout">
+      <section>
+        <div class="bar">
+          <strong id="name">示例 · 暮色湖畔</strong>
+          <div class="tabs">
+            <button id="before">原图</button
+            ><button id="after" aria-pressed="true">像素画</button>
+          </div>
+        </div>
+        <div id="stage"><canvas aria-label="图片预览"></canvas></div>
+        <div class="bar">
+          <small id="info"></small
+          ><label><input id="grid" type="checkbox" /> 显示网格</label>
+        </div>
+      </section>
+      <aside>
+        <button class="upload" id="open">＋　选择图片</button>
+        <input
+          hidden
+          type="file"
+          id="file"
+          accept="image/png,image/jpeg,image/webp"
+        />
+        <div class="bar">
+          <strong>转换设置</strong><button id="reset">重置</button>
+        </div>
+        <label for="size">长边像素数 <output id="count"></output></label>
+        <input type="range" id="size" min="16" max="256" step="4" value="128" />
+        <label for="palette">调色板</label>
+        <select id="palette">
+          <option value="auto">自动提取 · 24 色</option>
+          <option value="full">保留原色</option>
+          <option value="dusk">落日紫 · 8 色</option>
+          <option value="game">复古绿 · 4 色</option>
+          <option value="mono">黑白灰 · 5 色</option>
+        </select>
+        <div id="colors"></div>
+        <label><input type="checkbox" id="dither" /> 抖动混色</label>
+        <hr />
+        <label for="scale">导出倍率</label>
+        <select id="scale">
+          <option value="1">1×</option>
+          <option value="4">4×</option>
+          <option value="8" selected>8×</option>
+          <option value="16">16×</option>
+        </select>
+        <button class="primary" id="save">↓　导出 PNG</button>
+      </aside>
+    </div>
+    <p role="alert"></p>
+  </main>
+  <script src="pixel.js"></script>
+  <script src="app.js"></script>
+</html>
