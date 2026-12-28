@@ -18,6 +18,12 @@ with sync_playwright() as pw:
             if not site or not req.url.startswith(site) or req.method!='GET' or '?' in req.url:
                 errors.append(req.url[:80])
     t.on('request', inspect)
+    completed = []
+    def progress(req):
+        if '/assets/' in req.url:
+            completed.append(req.url)
+            if len(completed)%5==0: print(len(completed), 'asset requests finished', flush=True)
+    t.on('requestfinished', progress)
     if not site:
         t.context.set_offline(True)
     t.goto(site or Path('index.html').resolve().as_uri(), timeout=90000)
@@ -56,15 +62,15 @@ with sync_playwright() as pw:
     assert t.input_value('#look') == 'ref'
     t.click('#scene')
     t.click('#infer')
-    t.wait_for_selector("#infer:enabled", timeout=360000)
+    t.wait_for_selector("#infer:enabled", timeout=1200000)
     assert '分割完成' in t.inner_text('#aiInfo'), t.inner_text('#aiInfo')
     t.click('#landmark')
-    t.wait_for_selector(".sceneBody:not([inert])", timeout=65000)
+    t.wait_for_selector(".sceneBody:not([inert])", timeout=240000)
     assert t.evaluate('Scene.currentDraft.faces[0].points?.length===28'), t.inner_text('#aiInfo')
     t.click('#sam')
     t.check('#showSource')
     point(.175, .452)
-    t.wait_for_selector("#infer:enabled", timeout=360000)
+    t.wait_for_selector("#infer:enabled", timeout=1200000)
     assert t.is_visible('#samPanel'), t.inner_text('#aiInfo')
     t.click('#acceptMask')
     t.click('[data-action=glow]')

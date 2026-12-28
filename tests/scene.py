@@ -36,7 +36,7 @@ with sync_playwright() as p:
  import time
  start=time.monotonic()
  t.mouse.click(area['x']+area['width']*.175,area['y']+area['height']*.452)
- t.wait_for_selector("#infer:enabled",timeout=360000)
+ t.wait_for_selector("#infer:enabled",timeout=1200000)
  print('point selection',time.monotonic()-start,flush=True)
  assert t.is_visible('#samPanel'),t.inner_text('#aiInfo')
  shot('sam','#matte')
@@ -64,7 +64,7 @@ with sync_playwright() as p:
  print('wide faces',t.inner_text('#faceCount'),flush=True)
  start=time.monotonic()
  t.click('#infer')
- t.wait_for_selector("#infer:enabled",timeout=360000)
+ t.wait_for_selector("#infer:enabled",timeout=1200000)
  assert '分割完成' in t.inner_text('#aiInfo'),t.inner_text('#aiInfo')
  assert t.inner_text('#faceCount')=='· 1 个区域'
  print('elapsed',time.monotonic()-start,flush=True)

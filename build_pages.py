@@ -33,13 +33,13 @@ with ZipFile(root / "dist/PixelKit-offline.zip") as package:
         if digest.hexdigest() != expected or total != size:
             raise ValueError(name)
         files[name] = [paths, expected, size]
-(out / "models.js").write_text("const aiFiles = " + json.dumps(files, indent=2) + "\n")
+(out / "models.js").write_bytes(("const aiFiles = " + json.dumps(files, indent=2) + "\n").encode())
 html = (root/"index.html").read_text(encoding="utf8")
 for name in re.findall(r'(?:href|src)="([\w.-]+\.(?:css|js))"', html) + [
     "battle.js", "landmark-model.js", "landmark-LICENSE.txt"
 ]:
     if name != "models.js":
-        (out/name).write_bytes((root/name).read_bytes())
+        (out/name).write_bytes((root/name).read_bytes().replace(b"\r\n", b"\n"))
 policy = ("default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; "
           "worker-src blob:; connect-src 'self' blob:; img-src 'self' data: blob:; "
           "style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'")
