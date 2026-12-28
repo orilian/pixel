@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22%23b4a5ff%22%20d%3D%22M1%202h3v2h8V2h3v11h-2v2H3v-2H1z%22/%3E%3Cpath%20fill%3D%22%23141321%22%20d%3D%22M4%207h2v3H4zm6%200h2v3h-2zM7%2011h2v1H7z%22/%3E%3C/svg%3E" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>PixelKit · 图片转像素画</title>
+  <meta
+    name="description"
+    content="本地图片转像素画，支持参考图风格、动漫抠图、图层构图、选择性描边、项目保存和透明 PNG 导出。"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style-panel.css" />
+  <link rel="stylesheet" href="project.css" />
+  <link rel="stylesheet" href="layers.css" />
+  <link rel="stylesheet" href="workspace.css" />
+  <header>
+    <b
+      ><svg viewBox="0 0 16 16" width="36" shape-rendering="crispEdges">
+        <path fill="#b4a5ff" d="M1 2h3v2h8V2h3v11h-2v2H3v-2H1z" />
+        <path fill="#141321" d="M4 7h2v3H4zm6 0h2v3h-2zM7 11h2v1H7z" /></svg
+      >PixelKit</b
+    >
+    <h1>图片转像素画</h1>
+    <span title="图片在此设备处理，不会上传">本地处理</span>
+    <button id="open" title="也可直接粘贴或拖入原画">导入原画</button>
+  </header>
+  <main>
+    <div class="layout">
+      <section>
+        <div class="bar">
+          <strong id="name">示例 · 围巾小狐</strong>
+          <div class="tabs">
+            <button id="compare">对比</button><button id="before">原图</button
+            ><button id="after" aria-pressed="true">像素画</button>
+          </div>
+        </div>
+        <div id="looks">
+          <button id="crop">裁剪图片</button>
+          <button id="scene">
+            主体与构图 <span id="sceneState">全景</span>
+          </button>
+          <button id="touchup">逐格精修</button>
+          <i></i>
+          <button id="openLooks">风格对比</button
+          ><button id="useRef">导入参考图</button
+          ><span id="lookName">原始配色</span>
+        </div>
+        <div id="stage"><canvas aria-label="图片预览"></canvas></div>
+        <div class="bar">
+          <small id="info"></small>
+          <div class="surface" aria-label="预览底色">
+            <button
+              data-bg="check"
+              aria-label="透明棋盘"
+              title="透明棋盘"
+              aria-pressed="true"
+            ></button>
+            <button data-bg="light" aria-label="浅色底" title="浅色底"></button>
+            <button data-bg="dark" aria-label="深色底" title="深色底"></button>
+          </div>
+          <button id="actual" aria-pressed="false">1:1 预览</button
+          ><label><input id="grid" type="checkbox" /> 显示网格</label>
+        </div>
+        <small id="edited" hidden>已精修 · 仅应用于当前选区和转换设置</small>
+        <div class="utility">
+          <details id="examples">
+            <summary>试用示例</summary>
+            <div class="row examples">
+              <button id="battleDemo">剑光</button
+              ><button id="foxDemo">围巾小狐</button
+              ><button id="lakeDemo">暮色湖畔</button>
+            </div>
+          </details>
+          <button id="guideOpen">使用与隐私</button>
+          <a
+            id="downloadOffline"
+            hidden
+            href="https://github.com/orilian/pixel/releases/latest/download/PixelKit-offline.zip"
+            rel="noreferrer"
+            title="含本地 AI 模型，解压后打开 index.html"
+            >下载离线版</a
+          >
+        </div>
+      </section>
+      <aside>
+        <div class="bar">
+          <strong>转换设置</strong><button id="reset">重置</button>
+        </div>
+        <div class="settings">
+          <input
+            hidden
+            type="file"
+            id="file"
+            accept="image/png,image/jpeg,image/webp"
+          />
+
+          <div class="row">
+            <label for="ratio">画布比例</label
+            ><select id="ratio">
+              <option value="original">跟随原图</option>
+              <option value="free">自定义宽高</option>
+              <option>1:1</option>
+              <option>4:3</option>
+              <option>3:2</option>
+              <option>16:9</option>
+              <option>3:4</option>
+              <option>2:3</option>
+              <option>9:16</option>
+            </select>
+          </div>
+          <div class="row dimensions">
+            <label
+              >宽 (px)
+              <input type="number" id="width" min="1" max="512" value="32"
+            /></label>
+            ×
+            <label
+              >高 (px)
+              <input type="number" id="height" min="1" max="512" value="32"
+            /></label>
+          </div>
+          <div class="row presets">
+            <small>长边</small><button>16</button><button>32</button
+            ><button>64</button><button>128</button><button>256</button>
+          </div>
+          <div class="row framing">
+            <label for="frame">构图方式</label
+            ><select id="frame" aria-label="构图方式">
+              <option value="contain">完整保留</option>
+              <option value="focus">主体铺满</option>
+              <option value="fit">主体留边</option>
+            </select>
+          </div>
+          <div id="coverageRow" class="row" hidden>
+            <label for="coverage">取景范围</label><small>全景</small
+            ><input
+              type="range"
+              id="coverage"
+              value="100"
+              min="0"
+              max="100"
+            /><small>铺满</small>
+          </div>
+          <div id="offsetRow" class="row" hidden>
+            <label for="shift">移动取景</label
+            ><input
+              type="range"
+              id="shift"
+              min="0"
+              max="100"
+              value="50"
+            /><button id="recenter">对准脸部</button>
+          </div>
+          <small id="hint"></small>
+          <div id="stylePanel">
+            <div class="row">
+              <label for="look">像素风格</label
+              ><button id="chooseLook">预览全部</button>
+            </div>
+            <select id="look">
+              <option value="none">原始风格</option>
+              <option value="town">晴日小镇</option>
+              <option value="arcade">街机对决</option>
+              <option value="alloy">钢铁前线</option>
+              <option value="ref">参考图风格</option>
+            </select>
+            <div id="refDetails" hidden>
+              <div class="row">
+                <img id="refThumb" alt="参考图预览" /><small
+                  id="refMetrics"
+                ></small>
+              </div>
+              <div id="refColors"></div>
+              <div class="row">
+                <button id="refFile">换参考图</button
+                ><button id="refMap">试用地图</button
+                ><button id="forgetRef">移除</button>
+              </div>
+              <label><input id="justColors" type="checkbox" /> 仅配色</label>
+            </div>
+            <small id="lookHelp"></small>
+            <div id="styling">
+              <div class="row">
+                <label for="lookMix">风格强度</label
+                ><input
+                  type="range"
+                  id="lookMix"
+                  min="0"
+                  max="100"
+                  value="100"
+                /><output id="lookPct"></output>
+              </div>
+              <div class="row">
+                <label for="tidy">色块归并</label
+                ><input
+                  type="range"
+                  id="tidy"
+                  min="0"
+                  max="100"
+                  value="65"
+                /><output id="tidyPct"></output>
+              </div>
+            </div>
+          </div>
+          <input
+            type="file"
+            hidden
+            multiple
+            id="pixelRefs"
+            accept="image/png,image/webp,image/jpeg"
+          />
+          <label for="method">转换算法</label>
+          <select id="method">
+            <option value="smart">智能保真</option>
+            <option value="detail">细节优先</option>
+            <option value="smooth">平滑缩小</option>
+            <option value="classic">经典 · 旧版</option>
+          </select>
+          <div id="smartControls">
+            <div class="row">
+              <label for="outline">描边</label
+              ><select id="outline">
+                <option value="auto">自然描边</option>
+                <option value="bold">深色描边</option>
+                <option value="off">关闭</option>
+              </select>
+            </div>
+            <small id="edgeNote"></small>
+          </div>
+          <div class="row" id="strengthRow">
+            <label for="strength">细节强度</label
+            ><input
+              type="range"
+              min="0"
+              max="100"
+              id="strength"
+              value="60"
+            /><output id="amount"></output>
+          </div>
+          <div class="row">
+            <label for="palette">调色板</label
+            ><label><input id="simplify" type="checkbox" /> 合并近色</label>
+          </div>
+          <select id="palette">
+            <option value="auto">自动提取 · 24 色</option>
+            <option value="16">自动提取 · 16 色</option>
+            <option value="8">自动提取 · 8 色</option>
+            <option value="full">保留原色</option>
+            <option value="dusk">落日紫 · 8 色</option>
+            <option value="game">复古绿 · 4 色</option>
+            <option value="mono">黑白灰 · 5 色</option>
+          </select>
+          <div id="colors"></div>
+          <label><input type="checkbox" id="dither" /> 抖动混色</label>
+        </div>
+        <div class="export">
+          <label for="scale">导出倍率</label>
+          <select id="scale">
+            <option value="1" selected>1×</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+            <option value="16">16×</option>
+          </select>
+          <button class="primary" id="save">导出 PNG</button>
+        </div>
+      </aside>
+    </div>
+    <p role="alert"></p>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="bar">
+      <strong id="guideTitle">使用与隐私</strong
+      ><button id="guideClose" autofocus>关闭</button>
+    </div>
+    <h2>从一张图片开始</h2>
+    <ol>
+      <li>
+        <strong>导入原画</strong>。也可以拖入、粘贴
+        PNG、JPEG、WebP，或展开「试用示例」。
+      </li>
+      <li>
+        <strong>确定构图</strong
+        >。先裁剪，再选画布比例。选「自定义宽高」可独立输入 1–512
+        像素。完整保留会留透明边，主体铺满会裁掉画框外的部分。
+      </li>
+      <li>
+        <strong>选风格</strong>。打开「风格对比」，或先导入 1–6
+        张像素画做参考。画面太碎可提高色块归并，细节丢失时调低强度。
+      </li>
+      <li>
+        <strong>处理角色</strong
+        >。在「主体与构图」中选择角色、物品或特效。应用后可调整图层。AI
+        可选，手工标记无需下载模型。
+      </li>
+      <li>
+        <strong>导出作品</strong>。用 1:1 预览检查细节，逐格精修后以 1×
+        导出实际尺寸的 PNG。预览底色与网格不会导出。
+      </li>
+    </ol>
+    <h2>哪些内容留在本机？</h2>
+    <p>
+      原画、参考图、选区与成图都在浏览器内处理。PixelKit
+      不上传这些内容，不接入统计或广告。关闭或刷新前请保存。
+    </p>
+    <p class="caution">
+      <strong>分享成图请选 PNG。</strong> .pixelkit
+      项目包含完整原图，包括裁掉的区域，也可能包含参考图缩略图。
+    </p>
+    <p id="networkNote">网页由 GitHub Pages 托管，GitHub 会记录访问 IP。打开页面会请求本站静态文件，使用 AI 时按需下载本站模型。首次识别角色约 187 MB，点选物品约 25 MB，定位五官约 24 MB。点击离线下载将访问 GitHub Releases。</p>
+<p>网络受限时可用完整离线版。下载约 210 MB，完整解压后用桌面浏览器打开 index.html，无需联网。</p>
+  </dialog>
+  <dialog id="separate">
+    <div class="bar">
+      <strong>主体与构图</strong><button id="exitScene">取消</button>
+    </div>
+    <div class="sceneBody">
+      <div>
+        <div id="matteView"><canvas id="matte"></canvas></div>
+        <div class="row">
+          <label><input type="checkbox" id="showSource" /> 查看原图</label
+          ><button id="backMask">撤销一笔</button
+          ><button id="resetMask">清除标记</button>
+        </div>
+        <p id="aiInfo" role="status"></p>
+      </div>
+      <div class="sceneOptions">
+        <button class="primary" id="infer">AI 识别动漫角色</button>
+        <small>首次使用从本站下载约 187 MB，图片在本机处理。</small>
+        <div class="row">
+          <label><input id="isolate" type="checkbox" /> 去掉背景</label
+          ><label
+            ><input id="cleanMask" type="checkbox" checked /> 过滤碎片</label
+          >
+        </div>
+        <label><input id="muted" type="checkbox" /> 保留场景，弱化背景</label>
+        <div class="row">
+          <label for="threshold">抠图阈值</label
+          ><input type="range" id="threshold" min="12" max="245" value="150" />
+        </div>
+        <label
+          ><input id="protect" type="checkbox" checked /> 保护脸部明暗
+          <span id="faceCount"></span
+        ></label>
+        <button id="sam" data-action="sam">AI 点选物品 · 约 25 MB</button>
+        <div id="samPanel" hidden>
+          <div class="row">
+            <button id="altMask">换选区</button
+            ><button id="acceptMask">加入物品</button
+            ><button id="subtractMask">移除</button
+            ><button id="stopMask">取消</button>
+          </div>
+        </div>
+        <div id="markTools" class="row">
+          <button data-action="add">补回</button
+          ><button data-action="remove">擦除</button
+          ><button data-action="object">物品</button
+          ><button data-action="glow">特效取色</button
+          ><button data-action="face">框选脸部</button
+          ><button data-action="only">只留此块</button>
+        </div>
+        <small id="tip"></small>
+        <div class="row">
+          <label id="penLabel" for="pen">笔刷</label
+          ><input type="range" min="1" max="100" id="pen" value="22" />
+        </div>
+        <div class="row">
+          <label><input type="checkbox" checked id="objects" /> 显示物品</label
+          ><label
+            ><input type="checkbox" checked id="effects" /> 显示特效</label
+          >
+        </div>
+        <button id="applyScene" class="primary">应用选区</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="stylesDialog">
+    <div class="bar">
+      <strong>风格对比</strong><button id="closeLooks">关闭</button>
+    </div>
+    <p id="styleInfo"></p>
+    <div class="row referenceMenu">
+      <button id="galleryFile">导入参考图</button
+      ><button id="mapExample">试用战斗地图</button
+      ><img hidden id="galleryThumb" alt="第一张参考图" /><small
+        id="galleryStats"
+      ></small>
+    </div>
+    <div id="lookCards"></div>
+    <p id="refError" role="status"></p>
+  </dialog>
+  <dialog id="paint">
+    <div class="bar">
+      <strong>逐格精修</strong><button id="discard">取消</button>
+    </div>
+    <div class="row zoomBar">
+      <button id="minus" aria-label="缩小">−</button><output id="zoom"></output
+      ><button id="plus" aria-label="放大">＋</button
+      ><button id="fitPaint">适应</button><button id="pan">移动</button
+      ><small id="xy"></small>
+    </div>
+    <div class="paintLayout">
+      <div id="pad">
+        <canvas id="draftCanvas" aria-label="逐格精修画布"></canvas>
+        <div id="paintGrid"></div>
+      </div>
+      <div class="tools">
+        <div class="row">
+          <label>画笔 <input type="color" id="brush" /></label
+          ><button id="pick">取色</button><button id="erase">橡皮</button>
+        </div>
+        <div id="swatches"></div>
+        <div class="row">
+          <button id="undo">撤销</button><button id="redo">重做</button
+          ><button id="clearPaint">还原</button>
+        </div>
+        <p>
+          滚轮缩放，按住空格拖动，触屏可选「移动」。修改只保存在当前图片的这组设置中，切换图片或刷新会清空。
+        </p>
+        <button id="commitPaint" class="primary">应用精修</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="comparison">
+    <div class="bar">
+      <strong>尺寸与算法对比</strong><button id="dismiss">关闭</button>
+    </div>
+    <div class="row compareBar">
+      <label>宽 <input type="number" id="cw" min="1" max="512" /></label> ×
+      <label>高 <input type="number" id="ch" min="1" max="512" /></label
+      ><button id="custom">自定义对比</button
+      ><button id="small">16 / 32</button>
+    </div>
+    <p id="conditions"></p>
+    <div id="results"></div>
+    <small
+      >下方为 1:1 预览，大图可滚动查看。点选任一结果，应用尺寸与算法。</small
+    >
+  </dialog>
+  <dialog id="editor">
+    <div class="bar">
+      <strong>裁剪图片</strong><button id="cancel">取消</button>
+    </div>
+    <div id="board">
+      <canvas id="photo"></canvas>
+      <div id="box">
+        <i data-corner="nw"></i><i data-corner="ne"></i><i data-corner="sw"></i
+        ><i data-corner="se"></i>
+      </div>
+    </div>
+    <p>拖动选框移动，拖动四角缩放，也可以直接拉出新选区。</p>
+    <div class="row">
+      <button id="all">整张</button><button id="square">正方形</button
+      ><button id="match">按输出比例</button><output id="region"></output>
+    </div>
+    <div class="row coords"></div>
+    <button class="primary" id="apply">应用裁剪</button>
+  </dialog>
+  <script src="pixel.js"></script>
+  <script src="demo.js"></script>
+  <script src="smart.js"></script>
+  <script src="paint.js"></script>
+  <script src="anime-lbp.js"></script>
+  <script src="faces.js"></script>
+  <script src="models.js"></script>
+  <script src="ai.js"></script>
+  <script src="scene.js"></script>
+  <script src="style-lab.js"></script>
+  <script src="style-panel.js"></script>
+  <script src="app.js"></script>
+  <script src="crop.js"></script>
+  <script src="layers.js"></script>
+  <script src="landmark.js"></script>
+  <script src="project.js"></script>
+  <script src="workspace.js"></script>
+</html>

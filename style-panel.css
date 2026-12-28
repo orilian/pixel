@@ -1,0 +1,175 @@
+#looks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px 12px;
+  flex-wrap: wrap;
+}
+#looks button,
+#stylePanel button,
+.referenceMenu button {
+  background: #f0ecfc;
+  color: #5032b1;
+  font-size: 14px;
+  font-weight: 500;
+}
+#looks #openLooks {
+  background: #4b368f;
+  color: #fff;
+}
+#lookName {
+  font-size: 13px;
+  color: #69637c;
+  margin-left: auto;
+}
+#stylePanel {
+  display: grid;
+  gap: 8px;
+  border-radius: 12px;
+  background: #f5f3fb;
+  padding: 12px;
+}
+#stylePanel button {
+  padding: 5px 6px;
+}
+#stylePanel small {
+  font-size: 12px;
+  line-height: 1.6;
+}
+#stylePanel select {
+  background: white;
+}
+#stylePanel output {
+  font-size: 12px;
+  min-width: 34px;
+}
+#stylePanel label {
+  font-size: 14px;
+}
+#styling {
+  display: grid;
+  gap: 8px;
+}
+#styling input {
+  min-width: 0;
+  width: 49%;
+}
+#refThumb {
+  max-width: 84px;
+  max-height: 68px;
+  image-rendering: pixelated;
+}
+#refColors {
+  display: flex;
+  height: 16px;
+  margin: 8px 0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+#refColors i {
+  flex: 1;
+}
+#refDetails .row {
+  margin: 4px 0;
+}
+#stylesDialog {
+  width: min(96vw, 1160px);
+}
+#stylesDialog .bar {
+  padding: 0;
+}
+#stylesDialog p {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+#stylesDialog #refError {
+  color: #9b2018;
+  margin-top: 10px;
+}
+.referenceMenu {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+#lookCards {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+#lookCards button {
+  display: grid;
+  text-align: left;
+  gap: 6px;
+  padding: 8px;
+  border: 2px solid transparent;
+  background: #f7f6fb;
+  min-width: 0;
+}
+#lookCards button:hover,
+#lookCards button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #f0edff;
+}
+#lookCards b {
+  font: 600 16px system-ui;
+  letter-spacing: 0;
+  padding-left: 4px;
+}
+#lookCards small {
+  font-size: 12px;
+  padding: 0 4px;
+}
+#lookCards img {
+  width: 100%;
+  height: clamp(146px, 25vh, 276px);
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: repeating-conic-gradient(#eeedf4 0 25%, white 0 50%) 0/16px 16px;
+}
+#lookCards:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  #lookCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #looks {
+    padding: 0 8px 8px;
+  }
+  #looks button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  #lookCards img {
+    height: clamp(96px, 30vw, 170px);
+  }
+  #lookCards b {
+    font-size: 14px;
+  }
+  #lookCards button {
+    padding: 3px;
+  }
+  #looks {
+    gap: 4px;
+  }
+  #stage {
+    min-height: min(29vh, 330px);
+  }
+}
+@media (max-width: 820px) and (min-height: 690px) {
+  #stage {
+    min-height: 24vh;
+  }
+}
+
+#galleryThumb {
+  width: 76px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#galleryStats {
+  font-size: 13px;
+  color: #605778;
+}
