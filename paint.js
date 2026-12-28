@@ -31,9 +31,10 @@ const Paint = (() => {
   }
   function select(mode) {
     tool = mode
-    for (const id of ['erase', 'pick'])
+    for (const id of ['erase', 'pick', 'pan'])
       el(id).setAttribute('aria-pressed', mode === id)
-    board.style.cursor = mode === 'pick' ? 'copy' : 'crosshair'
+    board.style.cursor =
+      mode === 'pan' ? 'grab' : mode === 'pick' ? 'copy' : 'crosshair'
   }
   function snapshot() {
     return ctx.getImageData(0, 0, board.width, board.height)
@@ -54,20 +55,99 @@ const Paint = (() => {
     ctx.putImageData(from.pop(), 0, 0)
     state()
   }
+
+  const pad = el('pad')
+  let zoom = 1,
+    offsetX = 0,
+    offsetY = 0,
+    moving,
+    space = false
   function fit() {
-    const scale = Math.min(
-      (el('pad').clientWidth - 8) / board.width,
-      (el('pad').clientHeight - 8) / board.height,
+    const base = Math.min(
+      (pad.clientWidth - 8) / board.width,
+      (pad.clientHeight - 8) / board.height,
     )
-    board.style.width = board.width * scale + 'px'
-    board.style.height = board.height * scale + 'px'
+    const scale = base * zoom
+    const bound = (value, size, view) =>
+      Math.sign(value) *
+      Math.min(Math.abs(value), Math.max(0, (size - view) / 2 + 4))
+    offsetX = bound(offsetX, board.width * scale, pad.clientWidth)
+    offsetY = bound(offsetY, board.height * scale, pad.clientHeight)
     const grid = el('paintGrid')
-    grid.style.width = board.style.width
-    grid.style.height = board.style.height
+    for (const node of [board, grid]) {
+      node.style.width = board.width * scale + 'px'
+      node.style.height = board.height * scale + 'px'
+      node.style.left = pad.clientWidth / 2 + offsetX + 'px'
+      node.style.top = pad.clientHeight / 2 + offsetY + 'px'
+    }
     grid.style.backgroundSize =
       100 / board.width + '% ' + 100 / board.height + '%'
-    grid.hidden = scale < 12
+    grid.hidden = scale < 10
+    el('zoom').value = Math.round(zoom * 100) + '%'
+    el('minus').disabled = zoom <= 1
+    el('plus').disabled = zoom >= 48
   }
+  function magnify(factor, e) {
+    const r = pad.getBoundingClientRect(),
+      x = e ? e.clientX - r.left - r.width / 2 : 0,
+      y = e ? e.clientY - r.top - r.height / 2 : 0
+    const next = Math.min(48, Math.max(1, zoom * factor))
+    offsetX = x - ((x - offsetX) * next) / zoom
+    offsetY = y - ((y - offsetY) * next) / zoom
+    zoom = next
+    fit()
+  }
+  function home() {
+    zoom = 1
+    offsetX = offsetY = 0
+    fit()
+  }
+  el('plus').onclick = () => magnify(2)
+  el('minus').onclick = () => magnify(0.5)
+  el('fitPaint').onclick = home
+  pad.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      if (!drag && !moving) magnify(e.deltaY < 0 ? 1.3 : 1 / 1.3, e)
+    },
+    { passive: false },
+  )
+  dialog.onkeydown = (e) => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+      space = true
+      e.preventDefault()
+    }
+  }
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') space = false
+  })
+  window.addEventListener('blur', () => (space = false))
+  pad.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!e.isPrimary || (!space && tool !== 'pan' && e.button !== 1)) return
+      e.preventDefault()
+      e.stopPropagation()
+      moving = {
+        id: e.pointerId,
+        x: e.clientX - offsetX,
+        y: e.clientY - offsetY,
+      }
+      pad.setPointerCapture(e.pointerId)
+    },
+    true,
+  )
+  pad.onpointermove = (e) => {
+    if (moving?.id === e.pointerId) {
+      offsetX = e.clientX - moving.x
+      offsetY = e.clientY - moving.y
+      fit()
+    }
+    const [x, y] = point(e)
+    el('xy').textContent = x + ', ' + y
+  }
+  pad.onlostpointercapture = () => (moving = null)
   el('touchup').onclick = () => {
     drag = null
     undo.length = redo.length = 0
@@ -95,13 +175,14 @@ const Paint = (() => {
     select('brush')
     state()
     dialog.showModal()
-    fit()
+    el('xy').textContent = ''
+    home()
   }
   new ResizeObserver(() => {
     if (dialog.open) fit()
   }).observe(el('pad'))
   el('brush').oninput = el('brush').onclick = () => select('brush')
-  for (const mode of ['pick', 'erase'])
+  for (const mode of ['pick', 'erase', 'pan'])
     el(mode).onclick = () => select(tool === mode ? 'brush' : mode)
   function point(e) {
     const r = board.getBoundingClientRect()
@@ -152,6 +233,8 @@ const Paint = (() => {
   }
   el('discard').onclick = () => dialog.close()
   dialog.onclose = () => {
+    space = false
+    moving = null
     undo.length = redo.length = 0
     drag = null
   }

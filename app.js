@@ -133,6 +133,7 @@ function longEdge(n) {
 }
 function updateSelection(image, rect) {
   if (selection !== source) selection.close()
+  Scene.reset()
   selection = image
   region = rect
   $('crop').textContent = image === source ? '裁剪图片' : '调整裁剪'
@@ -141,9 +142,12 @@ function updateSelection(image, rect) {
 const scratch = document.createElement('canvas')
 const sampler = scratch.getContext('2d', { willReadFrequently: true })
 let cache
-function sample(w, h, n) {
+function sample(w, h, n, layout) {
+  const { img, x, y, w: sw, h: sh } = layout
+  const id = [Scene.version, x, y, sw, sh].join(',')
   if (
     cache?.image === selection &&
+    cache.id === id &&
     cache.w === w &&
     cache.h === h &&
     cache.n === n
@@ -152,20 +156,19 @@ function sample(w, h, n) {
   scratch.width = w * n
   scratch.height = h * n
   sampler.imageSmoothingQuality = 'high'
-  sampler.drawImage(selection, 0, 0, scratch.width, scratch.height)
+  sampler.drawImage(img, x, y, sw, sh, 0, 0, scratch.width, scratch.height)
   const data = sampler.getImageData(0, 0, scratch.width, scratch.height).data
-  cache = { image: selection, w, h, n, data }
+  cache = { image: selection, id, w, h, n, data }
   return data
 }
 const fixedPalette = (mode) =>
   (palettes[mode] || []).map((hex) =>
     hex.match(/../g).map((n) => parseInt(n, 16)),
   )
-function render(W, H, method, outline) {
-  const fit = Math.min(W / selection.width, H / selection.height)
-  const locked = $('lock').checked
-  const w = locked ? W : clamp(selection.width * fit, 1, W),
-    h = locked ? H : clamp(selection.height * fit, 1, H)
+function render(W, H, method, outline, locked = $('lock').checked) {
+  const layout = Scene.layout(selection, W, H, $('frame').value, locked)
+  const { width: w, height: h } = layout
+  const fit = Math.min(w / layout.w, h / layout.h)
   const classic = method === 'classic',
     smart = method === 'smart'
   const n = classic
@@ -175,11 +178,13 @@ function render(W, H, method, outline) {
         Math.ceil(1 / fit),
         Math.floor((smart ? 512 : 1024) / Math.max(w, h)),
       )
-  const data = sample(w, h, n)
+  const data = sample(w, h, n, layout)
   let rgba, stroke, plan
   if (smart) {
-    if (!cache.plan)
+    if (!cache.plan) {
       cache.plan = Smart.prepare(data, w, h, n, reduce(data, w, h, n, 0))
+      faceDetails(cache.plan, data, n, layout.faces)
+    }
     plan = cache.plan
     stroke = Smart.stroke(plan, outline)
     rgba = stroke.data
@@ -199,9 +204,30 @@ function render(W, H, method, outline) {
   const colors = limit
     ? (classic ? extract : perceptualPalette)(rgba, limit)
     : fixedPalette(mode)
+  if (plan?.accent && limit >= 16) {
+    const gap = (rgb) =>
+      rgb.reduce((sum, c, i) => sum + (c - plan.accent[i]) ** 2, 0)
+    if (colors.every((c) => gap(c) > 1800)) {
+      if (colors.length >= limit) {
+        let drop = 0,
+          min = Infinity
+        for (let i = 1; i < colors.length; i++) {
+          const d = distance(lab(...colors[i - 1]), lab(...colors[i]))
+          if (d < min) {
+            drop = i
+            min = d
+          }
+        }
+        colors.splice(drop, 1)
+      }
+      colors.push(plan.accent)
+    }
+  }
   quantize(rgba, w, colors, $('dither').checked, !classic)
   if (smart && colors.length && !$('dither').checked)
     Smart.clean(rgba, plan, stroke.ink)
+  if ($('simplify').checked && !$('dither').checked)
+    flattenColors(rgba, w, h, plan, stroke?.ink)
   const target = document.createElement('canvas')
   target.width = W
   target.height = H
@@ -228,6 +254,11 @@ function convert() {
   pixels.getContext('2d').drawImage(target, 0, 0)
   const key = JSON.stringify([
     region,
+    Scene.version,
+    $('frame').value === 'focus' && $('coverage').value,
+    $('frame').value,
+    $('frame').value === 'focus' && $('shift').value,
+    $('simplify').checked,
     target.width,
     target.height,
     method,
@@ -238,9 +269,17 @@ function convert() {
     $('lock').checked,
   ])
   Paint.attach(key, pixels, colors, () => preview(false))
-  $('hint').textContent = padded
-    ? '等比居中，空白区域透明。可按输出比例裁剪。'
-    : ''
+  $('coverageRow').hidden = $('offsetRow').hidden = $('frame').value !== 'focus'
+  $('hint').textContent =
+    $('frame').value === 'focus'
+      ? $('coverage').value === '0'
+        ? '完整保留画面，空白区域透明。'
+        : '等比取景，画布外的内容会被裁掉。'
+      : $('frame').value === 'fit'
+        ? '按选区边界等比缩放，保留透明边距。'
+        : padded
+          ? '等比居中，空白区域透明。可按输出比例裁剪。'
+          : ''
   $('smartControls').hidden = method !== 'smart'
   $('edgeNote').textContent =
     {
@@ -262,20 +301,34 @@ function convert() {
   $('dither').disabled = !colors.length
   preview(false)
 }
-function compare() {
+function compare(custom = false) {
   const root = $('results')
-  root.replaceChildren()
   const style = $('outline').value === 'bold' ? 'bold' : 'auto'
+  const dims = []
+  if (custom) {
+    if (![$('cw'), $('ch')].every((e) => e.value && e.reportValidity())) return
+    dims.push([+$('cw').value, +$('ch').value])
+  } else {
+    const ratioSource = $('lock').checked ? selection : pixels
+    for (const edge of [16, 32]) {
+      const scale = edge / Math.max(ratioSource.width, ratioSource.height)
+      dims.push([
+        Math.max(1, Math.round(ratioSource.width * scale)),
+        Math.max(1, Math.round(ratioSource.height * scale)),
+      ])
+    }
+  }
+  root.replaceChildren()
   $('conditions').textContent =
     $('palette').selectedOptions[0].textContent +
-    '　·　' +
-    ($('dither').checked && !$('dither').disabled ? '抖动开' : '抖动关') +
-    '　·　同一选区，按长边缩放，不含精修'
-  for (const edge of [16, 32]) {
-    const ratioSource = $('lock').checked ? selection : pixels
-    const scale = edge / Math.max(ratioSource.width, ratioSource.height)
-    const w = Math.max(1, Math.round(ratioSource.width * scale)),
-      h = Math.max(1, Math.round(ratioSource.height * scale))
+    ' · ' +
+    $('frame').selectedOptions[0].textContent +
+    ' · 同一选区，不含精修'
+  const locked =
+    $('lock').checked &&
+    (!custom ||
+      (+$('cw').value === pixels.width && +$('ch').value === pixels.height))
+  for (const [w, h] of dims) {
     const size = document.createElement('strong')
     size.textContent = w + ' × ' + h + ' px'
     root.append(size)
@@ -284,16 +337,20 @@ function compare() {
       ['smart', 'off', '智能 · 无描边'],
       ['smart', style, style === 'bold' ? '智能 · 深色' : '智能 · 自然'],
     ]) {
-      const { target } = render(w, h, method, line)
+      const { target } = render(w, h, method, line, locked)
       const btn = document.createElement('button')
       const full = new Image(),
         tiny = new Image()
       full.src = tiny.src = target.toDataURL()
       full.className = 'zoom'
-      btn.append(title, full, tiny)
+      const actual = document.createElement('div')
+      actual.className = 'natural'
+      actual.append(tiny)
+      btn.append(title, full, actual)
       btn.onclick = () => {
         $('method').value = method
         if (method === 'smart') $('outline').value = line
+        $('lock').checked = locked
         $('width').value = w
         $('height').value = h
         $('comparison').close()
@@ -302,9 +359,15 @@ function compare() {
       root.append(btn)
     }
   }
-  $('comparison').showModal()
+  if (!$('comparison').open) $('comparison').showModal()
 }
-$('compare').onclick = compare
+$('compare').onclick = () => {
+  $('cw').value = pixels.width
+  $('ch').value = pixels.height
+  compare(Math.max(pixels.width, pixels.height) > 32)
+}
+$('small').onclick = () => compare()
+$('custom').onclick = () => compare(true)
 $('dismiss').onclick = () => $('comparison').close()
 function replaceSource(image, name) {
   Paint.reset()
@@ -375,7 +438,7 @@ function preview(showOriginal) {
   }
 }
 async function loadImage(file) {
-  if (!file || $('paint').open) return
+  if (!file || $('paint').open || $('separate').open) return
   if (!Paint.allowReplace()) return
   const id = ++version
   const alert = document.querySelector('[role=alert]')
@@ -439,7 +502,73 @@ $('outline').onchange =
   $('palette').onchange =
   $('dither').onchange =
     convert
+$('scene').onclick = () => Scene.open(selection)
+$('coverage').oninput = () => {
+  Scene.center()
+  convert()
+}
+$('shift').oninput = convert
+$('recenter').onclick = () => {
+  Scene.center()
+  convert()
+}
+$('frame').onchange = () => {
+  Scene.center()
+  convert()
+}
+$('simplify').onchange = () => {
+  if ($('simplify').checked) $('dither').checked = false
+  convert()
+}
+$('dither').onchange = () => {
+  if ($('dither').checked) $('simplify').checked = false
+  convert()
+}
+$('wide').onclick = () => {
+  $('lock').checked = false
+  $('width').value = 100
+  $('height').value = 70
+  $('coverage').value = 100
+  $('frame').value = 'focus'
+  Scene.center()
+  convert()
+}
+$('battleDemo').onclick = async () => {
+  if (!Paint.allowReplace()) return
+  const id = ++version
+  try {
+    if (typeof battleURL === 'undefined')
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = 'battle.js'
+        script.onload = resolve
+        script.onerror = reject
+        document.head.append(script)
+      })
+    const img = new Image()
+    img.src = battleURL
+    await img.decode()
+    if (id !== version) return
+    $('method').value = 'smart'
+    $('simplify').checked = true
+    $('dither').checked = false
+    const bitmap = await createImageBitmap(img)
+    if (id !== version) {
+      bitmap.close()
+      return
+    }
+    replaceSource(bitmap, '示例 · 剑光')
+    $('wide').click()
+  } catch {
+    document.querySelector('[role=alert]').textContent =
+      '示例读取失败，请重试。'
+  }
+}
 $('reset').onclick = () => {
+  Scene.reset()
+  $('coverage').value = 100
+  $('frame').value = 'contain'
+  $('simplify').checked = false
   $('actual').setAttribute('aria-pressed', false)
   $('lock').checked = true
   $('method').value = 'smart'

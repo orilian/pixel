@@ -609,3 +609,177 @@ button:disabled {
     scroll-margin-top: 52vh;
   }
 }
+.zoomBar,
+.compareBar {
+  margin: 8px 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.compareBar label {
+  width: 95px;
+}
+#xy {
+  margin-left: auto;
+}
+#paint,
+#comparison {
+  width: min(96vw, 1080px);
+}
+#pad {
+  overflow: hidden;
+  touch-action: none;
+  height: min(63vh, 730px);
+}
+#results .natural {
+  width: 100%;
+  overflow: auto;
+  max-height: 180px;
+}
+#results .natural img {
+  display: block;
+  margin: auto;
+  max-width: none;
+}
+#results .zoom {
+  aspect-ratio: 1.4;
+}
+#scene {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ebe6ff;
+  color: #4d30af;
+  padding: 11px 14px;
+  font-weight: bold;
+}
+#sceneState {
+  font-weight: normal;
+  font-size: 13px;
+}
+.framing select {
+  width: 60%;
+}
+#shift {
+  width: 42%;
+}
+#separate {
+  width: min(96vw, 1280px);
+}
+.sceneBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 295px;
+  gap: 18px;
+}
+#matteView {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38vh;
+  background: repeating-conic-gradient(#eeedf4 0 25%, white 0 50%) 0/22px 22px;
+  margin-bottom: 10px;
+}
+#matte {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  max-height: 66vh;
+  cursor: crosshair;
+  touch-action: none;
+  image-rendering: auto;
+}
+.sceneOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sceneOptions small {
+  line-height: 1.6;
+  font-size: 13px;
+}
+.sceneOptions input[type='range'] {
+  width: 66%;
+}
+#markTools {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+}
+#markTools button {
+  font-size: 14px;
+  padding: 10px 3px;
+}
+#markTools button[aria-pressed='true'],
+#pan[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+#aiInfo {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 770px) {
+  .sceneBody {
+    grid-template-columns: 100%;
+    gap: 5px;
+  }
+  #matteView {
+    min-height: 15vh;
+  }
+  #pad {
+    height: 35vh;
+  }
+  .sceneOptions {
+    gap: 9px;
+  }
+  .compareBar button {
+    font-size: 12px;
+  }
+  .compareBar label {
+    width: 72px;
+  }
+  .compareBar input[type='number'] {
+    width: 65%;
+  }
+  #separate {
+    padding: 12px;
+  }
+  .zoomBar button {
+    font-size: 12px;
+    padding: 6px;
+  }
+}
+#coverage {
+  width: 46%;
+}
+#separate .sceneOptions {
+  gap: 11px;
+}
+#separate .row {
+  margin: 2px 0;
+}
+#separate .primary {
+  margin-top: 4px;
+}
+#separate small,
+#separate label {
+  font-size: 13px;
+}
+#separate #matteView {
+  overflow: hidden;
+}
+@media (max-width: 550px) {
+  #results .natural {
+    max-height: 96px;
+  }
+  #results button {
+    min-width: 0;
+  }
+  .compareBar label {
+    width: 62px;
+  }
+  .compareBar input[type='number'] {
+    padding: 8px 0;
+    width: 72%;
+  }
+}
+#sam{background:#ebe6ff;color:var(--accent)}
+#sam[aria-pressed=true]{color:white;background:var(--accent)}
+#samPanel button{padding:7px 3px;font-size:13px}

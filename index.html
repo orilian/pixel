@@ -5,7 +5,7 @@
   <title>PixelKit · 图片转像素画</title>
   <meta
     name="description"
-    content="本地图片转像素画，支持裁剪、16×16 和 32×32 对比、自然描边、逐格精修和透明 PNG 导出。"
+    content="本地图片转像素画，支持动漫抠图、自定义尺寸对比、自然描边、逐格精修和透明 PNG 导出。"
   />
   <link rel="stylesheet" href="style.css" />
   <header>
@@ -18,7 +18,7 @@
   </header>
   <main>
     <h1>图片转像素画</h1>
-    <p>拖入或粘贴图片，裁剪主体，再用 16 和 32 像素对比轮廓。</p>
+    <p>拖入或粘贴场景图，选择要保留的角色、物品和特效。</p>
     <div class="layout">
       <section>
         <div class="bar">
@@ -41,8 +41,10 @@
           <button class="upload" id="open">＋ 选择图片</button
           ><button id="crop">裁剪图片</button>
         </div>
+        <button id="scene">主体与构图 <span id="sceneState">全景</span></button>
         <div class="row examples">
-          <small>试用示例</small><button id="foxDemo">围巾小狐</button
+          <button id="battleDemo">剑光 · 100×70</button
+          ><button id="foxDemo">围巾小狐</button
           ><button id="lakeDemo">暮色湖畔</button>
         </div>
         <input
@@ -71,6 +73,32 @@
         <div class="row presets">
           <small>长边</small><button>16</button><button>32</button
           ><button>64</button><button>128</button><button>256</button>
+        </div>
+        <div class="row framing">
+          <button id="wide">100 × 70</button
+          ><select id="frame" aria-label="构图方式">
+            <option value="contain">完整保留</option>
+            <option value="focus">主体铺满</option>
+            <option value="fit">主体留边</option>
+          </select>
+        </div>
+        <div id="coverageRow" class="row" hidden>
+          <label for="coverage">取景范围</label><small>全景</small
+          ><input
+            type="range"
+            id="coverage"
+            value="100"
+            min="0"
+            max="100"
+          /><small>铺满</small>
+        </div>
+        <div id="offsetRow" class="row" hidden>
+          <label for="shift">移动取景</label
+          ><input type="range" id="shift" min="0" max="100" value="50" /><button
+            id="recenter"
+          >
+            对准脸部
+          </button>
         </div>
         <small id="hint"></small>
         <label for="method">转换算法</label>
@@ -101,7 +129,10 @@
             value="60"
           /><output id="amount"></output>
         </div>
-        <label for="palette">调色板</label>
+        <div class="row">
+          <label for="palette">调色板</label
+          ><label><input id="simplify" type="checkbox" /> 合并近色</label>
+        </div>
         <select id="palette">
           <option value="auto">自动提取 · 24 色</option>
           <option value="16">自动提取 · 16 色</option>
@@ -127,9 +158,74 @@
     <p role="alert"></p>
   </main>
 
+  <dialog id="separate">
+    <div class="bar">
+      <strong>主体与构图</strong><button id="exitScene">取消</button>
+    </div>
+    <div class="sceneBody">
+      <div>
+        <div id="matteView"><canvas id="matte"></canvas></div>
+        <div class="row">
+          <label><input type="checkbox" id="showSource" /> 查看原图</label
+          ><button id="backMask">撤销一笔</button
+          ><button id="resetMask">清除标记</button>
+        </div>
+        <p id="aiInfo" role="status"></p>
+      </div>
+      <div class="sceneOptions">
+        <button class="primary" id="infer">AI 识别动漫角色</button>
+        <small>本机推理。无离线包时下载约 187 MB，图片不上传。</small>
+        <div class="row">
+          <label><input id="isolate" type="checkbox" /> 去掉背景</label
+          ><label
+            ><input id="cleanMask" type="checkbox" checked /> 过滤碎片</label
+          >
+        </div>
+        <label><input id="muted" type="checkbox" /> 保留场景，弱化背景</label>
+        <div class="row">
+          <label for="threshold">抠图阈值</label
+          ><input type="range" id="threshold" min="12" max="245" value="150" />
+        </div>
+        <label
+          ><input id="protect" type="checkbox" checked /> 保护脸部明暗
+          <span id="faceCount"></span
+        ></label>
+        <button id="sam" data-action="sam">AI 点选物品 · 约 25 MB</button>
+<div id="samPanel" hidden>
+<div class="row"><button id="altMask">换选区</button><button id="acceptMask">加入物品</button><button id="subtractMask">移除</button><button id="stopMask">取消</button></div>
+</div>
+<div id="markTools" class="row">
+          <button data-action="add">补回</button
+          ><button data-action="remove">擦除</button
+          ><button data-action="object">物品</button
+          ><button data-action="glow">特效取色</button
+          ><button data-action="face">框选脸部</button
+          ><button data-action="only">只留此块</button>
+        </div>
+        <small id="tip"></small>
+        <div class="row">
+          <label id="penLabel" for="pen">笔刷</label
+          ><input type="range" min="1" max="100" id="pen" value="22" />
+        </div>
+        <div class="row">
+          <label><input type="checkbox" checked id="objects" /> 显示物品</label
+          ><label
+            ><input type="checkbox" checked id="effects" /> 显示特效</label
+          >
+        </div>
+        <button id="applyScene" class="primary">应用选区</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="paint">
     <div class="bar">
       <strong>逐格精修</strong><button id="discard">取消</button>
+    </div>
+    <div class="row zoomBar">
+      <button id="minus" aria-label="缩小">−</button><output id="zoom"></output
+      ><button id="plus" aria-label="放大">＋</button
+      ><button id="fitPaint">适应</button><button id="pan">移动</button
+      ><small id="xy"></small>
     </div>
     <div class="paintLayout">
       <div id="pad">
@@ -147,7 +243,7 @@
           ><button id="clearPaint">还原</button>
         </div>
         <p>
-          点按或拖动画笔，每格一色。修改只保存在当前图片的这组设置中，切换图片或刷新会清空。
+          滚轮缩放，按住空格拖动，触屏可选「移动」。修改只保存在当前图片的这组设置中，切换图片或刷新会清空。
         </p>
         <button id="commitPaint" class="primary">应用精修</button>
       </div>
@@ -155,11 +251,19 @@
   </dialog>
   <dialog id="comparison">
     <div class="bar">
-      <strong>小尺寸对比</strong><button id="dismiss">关闭</button>
+      <strong>尺寸与算法对比</strong><button id="dismiss">关闭</button>
+    </div>
+    <div class="row compareBar">
+      <label>宽 <input type="number" id="cw" min="1" max="512" /></label> ×
+      <label>高 <input type="number" id="ch" min="1" max="512" /></label
+      ><button id="custom">自定义对比</button
+      ><button id="small">16 / 32</button>
     </div>
     <p id="conditions"></p>
     <div id="results"></div>
-    <small>每张图下方为 1:1 预览。点选任一结果，应用尺寸与算法。</small>
+    <small
+      >下方为 1:1 预览，大图可滚动查看。点选任一结果，应用尺寸与算法。</small
+    >
   </dialog>
   <dialog id="editor">
     <div class="bar">
@@ -184,6 +288,11 @@
   <script src="demo.js"></script>
   <script src="smart.js"></script>
   <script src="paint.js"></script>
+  <script src="anime-lbp.js"></script>
+  <script src="faces.js"></script>
+  <script src="models.js"></script>
+  <script src="ai.js"></script>
+  <script src="scene.js"></script>
   <script src="app.js"></script>
   <script src="crop.js"></script>
 </html>
