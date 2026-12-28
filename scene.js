@@ -483,7 +483,7 @@ const Scene = (() => {
       status('分割完成。检查手指、道具与光效。绿色脸框不会导出。')
     } catch (err) {
       status(
-        '识别失败。可手动补回或擦除，也可用 setup_ai.py 安装离线包。' +
+        '识别失败。可手动补回或擦除，或下载完整离线版。' +
           err.message.slice(0, 90),
       )
     } finally {

@@ -2,6 +2,7 @@
 from base64 import b64decode
 from pathlib import Path
 import tempfile
+import os
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
@@ -11,9 +12,16 @@ with sync_playwright() as pw:
     errors = []
     t.on('pageerror', lambda e: errors.append(str(e)))
     t.on('dialog', lambda d: d.accept())
-    t.on('request', lambda req: errors.append(req.url[:80]) if req.url.startswith(('http:', 'https:')) else None)
-    t.context.set_offline(True)
-    t.goto(Path('index.html').resolve().as_uri())
+    site = os.getenv('PIXELKIT_URL')
+    def inspect(req):
+        if req.url.startswith(('http:', 'https:')):
+            if not site or not req.url.startswith(site) or req.method!='GET' or '?' in req.url:
+                errors.append(req.url[:80])
+    t.on('request', inspect)
+    if not site:
+        t.context.set_offline(True)
+    t.goto(site or Path('index.html').resolve().as_uri(), timeout=90000)
+    t.set_default_timeout(60000 if site else 8000)
 
     def shot(selector, name):
         t.locator(selector).screenshot(path=Path(tempfile.gettempdir()) / ('studio-' + name + '.png'))
@@ -48,7 +56,7 @@ with sync_playwright() as pw:
     assert t.input_value('#look') == 'ref'
     t.click('#scene')
     t.click('#infer')
-    t.wait_for_selector("#infer:enabled", timeout=155000)
+    t.wait_for_selector("#infer:enabled", timeout=360000)
     assert '分割完成' in t.inner_text('#aiInfo'), t.inner_text('#aiInfo')
     t.click('#landmark')
     t.wait_for_selector(".sceneBody:not([inert])", timeout=65000)
@@ -56,7 +64,7 @@ with sync_playwright() as pw:
     t.click('#sam')
     t.check('#showSource')
     point(.175, .452)
-    t.wait_for_selector("#infer:enabled", timeout=155000)
+    t.wait_for_selector("#infer:enabled", timeout=360000)
     assert t.is_visible('#samPanel'), t.inner_text('#aiInfo')
     t.click('#acceptMask')
     t.click('[data-action=glow]')
@@ -129,7 +137,7 @@ with sync_playwright() as pw:
     restore(saved[:-1] + bytes([saved[-1] ^ 1]))
     t.wait_for_selector("#projectNote:has-text('校验失败')")
     assert other == pixels()
-    t.reload()
+    t.reload(timeout=60000)
     restore(saved)
     t.wait_for_selector("#projectNote:has-text('已打开项目')")
     assert painted == pixels()
@@ -144,5 +152,5 @@ with sync_playwright() as pw:
         assert t.locator('#' + dialog).evaluate('d=>d.scrollWidth<=d.clientWidth'), dialog
         t.click('#' + close)
     assert not errors, errors
-    print('Offline studio OK')
+    print('Studio OK', site or 'offline')
     browser.close()

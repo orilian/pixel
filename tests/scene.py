@@ -2,6 +2,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image
 import tempfile
+import os
 tmp=Path(tempfile.mkdtemp(prefix='pixel-v3-test-'))
 print(tmp,flush=True)
 with sync_playwright() as p:
@@ -10,7 +11,9 @@ with sync_playwright() as p:
  t.set_default_timeout(4500)
  errors=[]
  t.on('pageerror',lambda e:errors.append(str(e)))
- t.goto(Path('index.html').resolve().as_uri())
+ site=os.getenv('PIXELKIT_URL')
+ t.goto(site or Path('index.html').resolve().as_uri(),timeout=60000)
+ if site:t.set_default_timeout(60000)
  def shot(name,loc):
   t.wait_for_timeout(200)
   t.locator(loc).screenshot(path=str(tmp/('v3-'+name+'.png')))
@@ -27,13 +30,13 @@ with sync_playwright() as p:
  t.check('#simplify')
  t.click('#scene')
  print('demo faces',t.inner_text('#faceCount'),flush=True)
- t.context.set_offline(True)
+ if not site:t.context.set_offline(True)
  t.click('#sam')
  area=t.locator('#matte').bounding_box()
  import time
  start=time.monotonic()
  t.mouse.click(area['x']+area['width']*.175,area['y']+area['height']*.452)
- t.wait_for_function("!document.querySelector('#infer').disabled",timeout=155000)
+ t.wait_for_selector("#infer:enabled",timeout=360000)
  print('point selection',time.monotonic()-start,flush=True)
  assert t.is_visible('#samPanel'),t.inner_text('#aiInfo')
  shot('sam','#matte')
@@ -61,7 +64,7 @@ with sync_playwright() as p:
  print('wide faces',t.inner_text('#faceCount'),flush=True)
  start=time.monotonic()
  t.click('#infer')
- t.wait_for_function("!document.querySelector('#infer').disabled",timeout=155000)
+ t.wait_for_selector("#infer:enabled",timeout=360000)
  assert '分割完成' in t.inner_text('#aiInfo'),t.inner_text('#aiInfo')
  assert t.inner_text('#faceCount')=='· 1 个区域'
  print('elapsed',time.monotonic()-start,flush=True)

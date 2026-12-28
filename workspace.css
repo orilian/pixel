@@ -645,3 +645,57 @@ main .examples button:hover,
     gap: 3px;
   }
 }
+
+#guideOpen {
+  color: inherit;
+  padding: 2px 5px;
+  font: inherit;
+}
+#guideOpen:hover {
+  background: #373947;
+}
+#guide {
+  width: min(94vw, 620px);
+  line-height: 1.75;
+  padding: 0 24px 20px;
+}
+#guide .bar {
+  position: sticky;
+  top: 0;
+  padding: 14px 0;
+  background: white;
+  border-bottom: 1px solid #eceaf3;
+}
+#guideClose {
+  color: #5634bd;
+  background: #f1effa;
+}
+#guide h2 {
+  font-size: 16px;
+  margin: 18px 0 6px;
+}
+#guide p,
+#guide ol {
+  color: #514c66;
+  font-size: 14px;
+  margin: 6px 0;
+}
+#guide ol {
+  padding-left: 21px;
+}
+#guide li {
+  padding: 3px 0;
+}
+#guide strong {
+  font-size: inherit;
+  white-space: normal;
+}
+#guide #guideTitle {
+  font-size: 19px;
+}
+#guide .caution {
+  padding: 10px 12px;
+  background: #f3f0ff;
+  border-radius: 8px;
+  color: #433372;
+}

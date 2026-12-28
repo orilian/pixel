@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright
 from PIL import Image
 
@@ -8,7 +9,7 @@ with sync_playwright() as playwright:
     page.set_default_timeout(4000)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(Path('index.html').resolve().as_uri())
+    page.goto(os.getenv('PIXELKIT_URL') or Path('index.html').resolve().as_uri(),timeout=60000)
     def download():
         with page.expect_download() as item:
             page.click('#save')

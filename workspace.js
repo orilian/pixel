@@ -131,3 +131,12 @@ if (location.protocol === 'https:' || location.protocol === 'http:') {
   document.getElementById('downloadOffline').hidden =
     document.documentElement.hasAttribute('data-offline')
 }
+
+document.getElementById('guideOpen').onclick = () =>
+  document.getElementById('guide').showModal()
+document.getElementById('guideClose').onclick = () =>
+  document.getElementById('guide').close()
+if (document.documentElement.hasAttribute('data-offline')) {
+  document.getElementById('networkNote').textContent =
+    '离线版内置模型，无需联网。请保留解压后的完整文件夹。'
+}

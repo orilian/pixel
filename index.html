@@ -3,6 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22%23b4a5ff%22%20d%3D%22M1%202h3v2h8V2h3v11h-2v2H3v-2H1z%22/%3E%3Cpath%20fill%3D%22%23141321%22%20d%3D%22M4%207h2v3H4zm6%200h2v3h-2zM7%2011h2v1H7z%22/%3E%3C/svg%3E" />
   <title>PixelKit · 图片转像素画</title>
   <meta
     name="description"
@@ -71,6 +72,7 @@
               ><button id="lakeDemo">暮色湖畔</button>
             </div>
           </details>
+          <button id="guideOpen">使用与隐私</button>
           <a
             id="downloadOffline"
             hidden
@@ -267,6 +269,50 @@
     <p role="alert"></p>
   </main>
 
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="bar">
+      <strong id="guideTitle">使用与隐私</strong
+      ><button id="guideClose" autofocus>关闭</button>
+    </div>
+    <h2>从一张图片开始</h2>
+    <ol>
+      <li>
+        <strong>导入原画</strong>。也可以拖入、粘贴
+        PNG、JPEG、WebP，或展开「试用示例」。
+      </li>
+      <li>
+        <strong>确定构图</strong
+        >。先裁剪，再选画布比例。选「自定义宽高」可独立输入 1–512
+        像素。完整保留会留透明边，主体铺满会裁掉画框外的部分。
+      </li>
+      <li>
+        <strong>选风格</strong>。打开「风格对比」，或先导入 1–6
+        张像素画做参考。画面太碎可提高色块归并，细节丢失时调低强度。
+      </li>
+      <li>
+        <strong>处理角色</strong
+        >。在「主体与构图」中选择角色、物品或特效。应用后可调整图层。AI
+        可选，手工标记无需下载模型。
+      </li>
+      <li>
+        <strong>导出作品</strong>。用 1:1 预览检查细节，逐格精修后以 1×
+        导出实际尺寸的 PNG。预览底色与网格不会导出。
+      </li>
+    </ol>
+    <h2>哪些内容留在本机？</h2>
+    <p>
+      原画、参考图、选区与成图都在浏览器内处理。PixelKit
+      不上传这些内容，不接入统计或广告。关闭或刷新前请保存。
+    </p>
+    <p class="caution">
+      <strong>分享成图请选 PNG。</strong> .pixelkit
+      项目包含完整原图，包括裁掉的区域，也可能包含参考图缩略图。
+    </p>
+    <p id="networkNote">
+      从源码打开时，如果没有安装离线模型，使用 AI 会请求 jsDelivr 和 Hugging
+      Face 的静态资源。完整离线版内置模型，解压后打开 index.html 即可。
+    </p>
+  </dialog>
   <dialog id="separate">
     <div class="bar">
       <strong>主体与构图</strong><button id="exitScene">取消</button>

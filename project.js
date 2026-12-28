@@ -27,7 +27,7 @@
   const toolbar = document.createElement('div')
   toolbar.id = 'projectActions'
   toolbar.innerHTML =
-    '<button id="openProject">打开项目</button><button id="saveProject" title="保存原图、选区、图层、设置和精修到本地文件">保存项目</button><input type="file" id="projectFile" hidden accept=".pixelkit">'
+    '<button id="openProject">打开项目</button><button id="saveProject" title="项目包含完整原图和裁掉的区域，分享成图请导出 PNG">保存项目</button><input type="file" id="projectFile" hidden accept=".pixelkit">'
   el('open').before(toolbar)
   const note = document.createElement('div')
   note.id = 'projectNote'

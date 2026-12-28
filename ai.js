@@ -96,6 +96,42 @@ const AnimeAI = (() => {
     pending = job.catch(() => {})
     return job
   }
+  // Pages serves verified binary chunks from this origin. A bounded pool
+  // avoids both sequential round trips and 30 simultaneous model requests.
+  async function loadChunks(paths, size, progress) {
+    const result = new Uint8Array(size)
+    const block = 6 * 1024 * 1024
+    let next = 0,
+      received = 0
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 300000)
+    async function load() {
+      while (next < paths.length) {
+        const i = next++
+        const response = await fetch(paths[i], {
+          mode: 'same-origin',
+          credentials: 'omit',
+          redirect: 'error',
+          cache: 'force-cache',
+          signal: controller.signal,
+        })
+        if (!response.ok) throw Error('读取模型失败 ' + response.status)
+        const part = new Uint8Array(await response.arrayBuffer())
+        if (part.length !== Math.min(block, size - i * block))
+          throw Error('模型分片不完整')
+        result.set(part, i * block)
+        received += part.length
+        progress(received)
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(4, paths.length) }, load))
+      return result
+    } finally {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }
   async function readAssets(status, sam, runtimeOnly = false) {
     const buffers = []
     const offline = document.documentElement.hasAttribute('data-offline')
@@ -109,7 +145,9 @@ const AnimeAI = (() => {
     }
     if (offline && !window.pixelPack) throw Error('离线包不完整')
     let loaded = 0
-    for (const [index, [url, digest]] of Object.values(aiFiles).entries()) {
+    for (const [index, [url, digest, size]] of Object.values(
+      aiFiles,
+    ).entries()) {
       if (runtimeOnly && index >= 3) break
       if (sam ? index === 3 : index > 3) continue
       let bytes
@@ -129,6 +167,16 @@ const AnimeAI = (() => {
               (sam ? ' / 25 MB' : ' / 187 MB'),
           )
         }
+      } else if (Array.isArray(url)) {
+        bytes = await loadChunks(url, size, (count) =>
+          status(
+            '正在读取本站模型 ' +
+              Math.round((loaded + count) / 1e6) +
+              ' / ' +
+              (runtimeOnly ? 11 : sam ? 25 : 187) +
+              ' MB',
+          ),
+        )
       } else {
         status(
           '正在下载推理组件和权重 ' +
