@@ -28,7 +28,7 @@
   toolbar.id = 'projectActions'
   toolbar.innerHTML =
     '<button id="openProject">打开项目</button><button id="saveProject" title="保存原图、选区、图层、设置和精修到本地文件">保存项目</button><input type="file" id="projectFile" hidden accept=".pixelkit">'
-  document.querySelector('header b').after(toolbar)
+  el('open').before(toolbar)
   const note = document.createElement('div')
   note.id = 'projectNote'
   note.setAttribute('role', 'status')
@@ -329,6 +329,7 @@
     busy = true
     clearTimeout(timer)
     const main = document.querySelector('main')
+    el('open').disabled = true
     main.inert = true
     toolbar.inert = true
     note.hidden = false
@@ -342,6 +343,7 @@
           : '项目读写失败，请检查文件和浏览器可用内存。'
     } finally {
       busy = false
+      el('open').disabled = false
       main.inert = false
       toolbar.inert = false
       timer = setTimeout(() => (note.hidden = true), 5500)

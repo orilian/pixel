@@ -11,19 +11,19 @@
   <link rel="stylesheet" href="style-panel.css" />
   <link rel="stylesheet" href="project.css" />
   <link rel="stylesheet" href="layers.css" />
+  <link rel="stylesheet" href="workspace.css" />
   <header>
     <b
       ><svg viewBox="0 0 16 16" width="36" shape-rendering="crispEdges">
-        <path fill="#593bc7" d="M1 2h3v2h8V2h3v11h-2v2H3v-2H1z" />
-        <path fill="white" d="M4 7h2v3H4zm6 0h2v3h-2zM7 11h2v1H7z" /></svg
+        <path fill="#b4a5ff" d="M1 2h3v2h8V2h3v11h-2v2H3v-2H1z" />
+        <path fill="#141321" d="M4 7h2v3H4zm6 0h2v3h-2zM7 11h2v1H7z" /></svg
       >PixelKit</b
-    ><span>本地处理 · 图片不会上传</span>
+    >
+    <h1>图片转像素画</h1>
+    <span title="图片在此设备处理，不会上传">本地处理</span>
+    <button id="open" title="也可直接粘贴或拖入原画">导入原画</button>
   </header>
   <main>
-    <h1>图片转像素画</h1>
-    <p>
-      可先导入像素画作为风格参考，再拖入原画，选择要保留的角色、物品和特效。
-    </p>
     <div class="layout">
       <section>
         <div class="bar">
@@ -34,192 +34,208 @@
           </div>
         </div>
         <div id="looks">
+          <button id="crop">裁剪图片</button>
+          <button id="scene">
+            主体与构图 <span id="sceneState">全景</span>
+          </button>
+          <button id="touchup">逐格精修</button>
+          <i></i>
           <button id="openLooks">风格对比</button
           ><button id="useRef">导入参考图</button
           ><span id="lookName">原始配色</span>
         </div>
         <div id="stage"><canvas aria-label="图片预览"></canvas></div>
         <div class="bar">
-          <small id="info"></small><button id="touchup">逐格精修</button
-          ><button id="actual" aria-pressed="false">1:1 预览</button
+          <small id="info"></small>
+          <div class="surface" aria-label="预览底色">
+            <button
+              data-bg="check"
+              aria-label="透明棋盘"
+              title="透明棋盘"
+              aria-pressed="true"
+            ></button>
+            <button data-bg="light" aria-label="浅色底" title="浅色底"></button>
+            <button data-bg="dark" aria-label="深色底" title="深色底"></button>
+          </div>
+          <button id="actual" aria-pressed="false">1:1 预览</button
           ><label><input id="grid" type="checkbox" /> 显示网格</label>
         </div>
         <small id="edited" hidden>已精修 · 仅应用于当前选区和转换设置</small>
-      </section>
-      <aside>
-        <div class="row">
-          <button class="upload" id="open">＋ 选择图片</button
-          ><button id="crop">裁剪图片</button>
-        </div>
-        <button id="scene">主体与构图 <span id="sceneState">全景</span></button>
         <div class="row examples">
-          <button id="battleDemo">剑光 · 100×70</button
+          <small>试用示例</small> <button id="battleDemo">剑光 · 100×70</button
           ><button id="foxDemo">围巾小狐</button
           ><button id="lakeDemo">暮色湖畔</button>
         </div>
-        <input
-          hidden
-          type="file"
-          id="file"
-          accept="image/png,image/jpeg,image/webp"
-        />
+      </section>
+      <aside>
         <div class="bar">
           <strong>转换设置</strong><button id="reset">重置</button>
         </div>
+        <div class="settings">
+          <input
+            hidden
+            type="file"
+            id="file"
+            accept="image/png,image/jpeg,image/webp"
+          />
 
-        <div class="row">
-          <label>像素尺寸</label
-          ><label><input type="checkbox" id="lock" checked /> 锁定比例</label>
-        </div>
-        <div class="row dimensions">
-          <label
-            >宽 <input type="number" id="width" min="1" max="512" value="32"
-          /></label>
-          ×
-          <label
-            >高 <input type="number" id="height" min="1" max="512" value="32"
-          /></label>
-        </div>
-        <div class="row presets">
-          <small>长边</small><button>16</button><button>32</button
-          ><button>64</button><button>128</button><button>256</button>
-        </div>
-        <div class="row framing">
-          <button id="wide">100 × 70</button
-          ><select id="frame" aria-label="构图方式">
-            <option value="contain">完整保留</option>
-            <option value="focus">主体铺满</option>
-            <option value="fit">主体留边</option>
-          </select>
-        </div>
-        <div id="coverageRow" class="row" hidden>
-          <label for="coverage">取景范围</label><small>全景</small
-          ><input
-            type="range"
-            id="coverage"
-            value="100"
-            min="0"
-            max="100"
-          /><small>铺满</small>
-        </div>
-        <div id="offsetRow" class="row" hidden>
-          <label for="shift">移动取景</label
-          ><input type="range" id="shift" min="0" max="100" value="50" /><button
-            id="recenter"
-          >
-            对准脸部
-          </button>
-        </div>
-        <small id="hint"></small>
-        <div id="stylePanel">
           <div class="row">
-            <label for="look">像素风格</label
-            ><button id="chooseLook">预览全部</button>
+            <label>像素尺寸</label
+            ><label><input type="checkbox" id="lock" checked /> 锁定比例</label>
           </div>
-          <select id="look">
-            <option value="none">原始风格</option>
-            <option value="town">晴日小镇</option>
-            <option value="arcade">街机对决</option>
-            <option value="alloy">钢铁前线</option>
-            <option value="ref">参考图风格</option>
-          </select>
-          <div id="refDetails" hidden>
-            <div class="row">
-              <img id="refThumb" alt="参考图预览" /><small
-                id="refMetrics"
-              ></small>
-            </div>
-            <div id="refColors"></div>
-            <div class="row">
-              <button id="refFile">换参考图</button
-              ><button id="refMap">试用地图</button
-              ><button id="forgetRef">移除</button>
-            </div>
-            <label><input id="justColors" type="checkbox" /> 仅配色</label>
+          <div class="row dimensions">
+            <label
+              >宽 <input type="number" id="width" min="1" max="512" value="32"
+            /></label>
+            ×
+            <label
+              >高 <input type="number" id="height" min="1" max="512" value="32"
+            /></label>
           </div>
-          <small id="lookHelp"></small>
-          <div id="styling">
-            <div class="row">
-              <label for="lookMix">风格强度</label
-              ><input
-                type="range"
-                id="lookMix"
-                min="0"
-                max="100"
-                value="100"
-              /><output id="lookPct"></output>
-            </div>
-            <div class="row">
-              <label for="tidy">色块归并</label
-              ><input
-                type="range"
-                id="tidy"
-                min="0"
-                max="100"
-                value="65"
-              /><output id="tidyPct"></output>
-            </div>
+          <div class="row presets">
+            <small>长边</small><button>16</button><button>32</button
+            ><button>64</button><button>128</button><button>256</button>
           </div>
-        </div>
-        <input
-          type="file"
-          hidden
-          multiple
-          id="pixelRefs"
-          accept="image/png,image/webp,image/jpeg"
-        />
-        <label for="method">转换算法</label>
-        <select id="method">
-          <option value="smart">智能保真</option>
-          <option value="detail">细节优先</option>
-          <option value="smooth">平滑缩小</option>
-          <option value="classic">经典 · 旧版</option>
-        </select>
-        <div id="smartControls">
-          <div class="row">
-            <label for="outline">描边</label
-            ><select id="outline">
-              <option value="auto">自然描边</option>
-              <option value="bold">深色描边</option>
-              <option value="off">关闭</option>
+          <div class="row framing">
+            <button id="wide">100 × 70</button
+            ><select id="frame" aria-label="构图方式">
+              <option value="contain">完整保留</option>
+              <option value="focus">主体铺满</option>
+              <option value="fit">主体留边</option>
             </select>
           </div>
-          <small id="edgeNote"></small>
+          <div id="coverageRow" class="row" hidden>
+            <label for="coverage">取景范围</label><small>全景</small
+            ><input
+              type="range"
+              id="coverage"
+              value="100"
+              min="0"
+              max="100"
+            /><small>铺满</small>
+          </div>
+          <div id="offsetRow" class="row" hidden>
+            <label for="shift">移动取景</label
+            ><input
+              type="range"
+              id="shift"
+              min="0"
+              max="100"
+              value="50"
+            /><button id="recenter">对准脸部</button>
+          </div>
+          <small id="hint"></small>
+          <div id="stylePanel">
+            <div class="row">
+              <label for="look">像素风格</label
+              ><button id="chooseLook">预览全部</button>
+            </div>
+            <select id="look">
+              <option value="none">原始风格</option>
+              <option value="town">晴日小镇</option>
+              <option value="arcade">街机对决</option>
+              <option value="alloy">钢铁前线</option>
+              <option value="ref">参考图风格</option>
+            </select>
+            <div id="refDetails" hidden>
+              <div class="row">
+                <img id="refThumb" alt="参考图预览" /><small
+                  id="refMetrics"
+                ></small>
+              </div>
+              <div id="refColors"></div>
+              <div class="row">
+                <button id="refFile">换参考图</button
+                ><button id="refMap">试用地图</button
+                ><button id="forgetRef">移除</button>
+              </div>
+              <label><input id="justColors" type="checkbox" /> 仅配色</label>
+            </div>
+            <small id="lookHelp"></small>
+            <div id="styling">
+              <div class="row">
+                <label for="lookMix">风格强度</label
+                ><input
+                  type="range"
+                  id="lookMix"
+                  min="0"
+                  max="100"
+                  value="100"
+                /><output id="lookPct"></output>
+              </div>
+              <div class="row">
+                <label for="tidy">色块归并</label
+                ><input
+                  type="range"
+                  id="tidy"
+                  min="0"
+                  max="100"
+                  value="65"
+                /><output id="tidyPct"></output>
+              </div>
+            </div>
+          </div>
+          <input
+            type="file"
+            hidden
+            multiple
+            id="pixelRefs"
+            accept="image/png,image/webp,image/jpeg"
+          />
+          <label for="method">转换算法</label>
+          <select id="method">
+            <option value="smart">智能保真</option>
+            <option value="detail">细节优先</option>
+            <option value="smooth">平滑缩小</option>
+            <option value="classic">经典 · 旧版</option>
+          </select>
+          <div id="smartControls">
+            <div class="row">
+              <label for="outline">描边</label
+              ><select id="outline">
+                <option value="auto">自然描边</option>
+                <option value="bold">深色描边</option>
+                <option value="off">关闭</option>
+              </select>
+            </div>
+            <small id="edgeNote"></small>
+          </div>
+          <div class="row" id="strengthRow">
+            <label for="strength">细节强度</label
+            ><input
+              type="range"
+              min="0"
+              max="100"
+              id="strength"
+              value="60"
+            /><output id="amount"></output>
+          </div>
+          <div class="row">
+            <label for="palette">调色板</label
+            ><label><input id="simplify" type="checkbox" /> 合并近色</label>
+          </div>
+          <select id="palette">
+            <option value="auto">自动提取 · 24 色</option>
+            <option value="16">自动提取 · 16 色</option>
+            <option value="8">自动提取 · 8 色</option>
+            <option value="full">保留原色</option>
+            <option value="dusk">落日紫 · 8 色</option>
+            <option value="game">复古绿 · 4 色</option>
+            <option value="mono">黑白灰 · 5 色</option>
+          </select>
+          <div id="colors"></div>
+          <label><input type="checkbox" id="dither" /> 抖动混色</label>
         </div>
-        <div class="row" id="strengthRow">
-          <label for="strength">细节强度</label
-          ><input
-            type="range"
-            min="0"
-            max="100"
-            id="strength"
-            value="60"
-          /><output id="amount"></output>
+        <div class="export">
+          <label for="scale">导出倍率</label>
+          <select id="scale">
+            <option value="1" selected>1×</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+            <option value="16">16×</option>
+          </select>
+          <button class="primary" id="save">导出 PNG</button>
         </div>
-        <div class="row">
-          <label for="palette">调色板</label
-          ><label><input id="simplify" type="checkbox" /> 合并近色</label>
-        </div>
-        <select id="palette">
-          <option value="auto">自动提取 · 24 色</option>
-          <option value="16">自动提取 · 16 色</option>
-          <option value="8">自动提取 · 8 色</option>
-          <option value="full">保留原色</option>
-          <option value="dusk">落日紫 · 8 色</option>
-          <option value="game">复古绿 · 4 色</option>
-          <option value="mono">黑白灰 · 5 色</option>
-        </select>
-        <div id="colors"></div>
-        <label><input type="checkbox" id="dither" /> 抖动混色</label>
-        <hr />
-        <label for="scale">导出倍率</label>
-        <select id="scale">
-          <option value="1" selected>1×</option>
-          <option value="4">4×</option>
-          <option value="8">8×</option>
-          <option value="16">16×</option>
-        </select>
-        <button class="primary" id="save">↓　导出 PNG</button>
       </aside>
     </div>
     <p role="alert"></p>
@@ -387,4 +403,5 @@
   <script src="layers.js"></script>
   <script src="landmark.js"></script>
   <script src="project.js"></script>
+  <script src="workspace.js"></script>
 </html>
