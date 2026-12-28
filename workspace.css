@@ -605,6 +605,8 @@ main .examples button:hover,
 }
 .utility {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   position: relative;
   align-items: center;
   justify-content: space-between;

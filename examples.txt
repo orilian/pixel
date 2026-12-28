@@ -1,0 +1,12 @@
+像素炼金 · 示例素材来源记录（v1.1.1）
+
+围巾小狐 | assets/examples/demo.js · fox() | Canvas 路径与图形绘制。
+暮色湖畔 | src/app.js · landscape() | 程序生成的风景。
+战斗地图 | src/ui/style-panel.js · referenceMap() | Canvas 绘制的 160 × 104 地图，用于色表与风格参考。
+剑光 | assets/examples/battle.js · battleURL | PNG 内嵌的来源元数据显示 ChatGPT / gpt-image。
+原始 PNG SHA-256 为 0acac27e8c183efc019501a226ef690bf00a090a93d429e27d07b567d4029760。
+该来源记录依据文件内元数据，未独立验证签名、生成提示或所有在先权利，不能作为排他权属证明。
+使用说明中的小狐狸图纸和剑光操作截图由本工具处理示例得到。
+
+晴日小镇、街机对决、钢铁前线由算法参数控制。通用拼豆色板用于近似匹配，编号仅用于图内对照。
+以上示例及风格不表示任何游戏、动漫或拼豆品牌的授权或背书。
