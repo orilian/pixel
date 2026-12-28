@@ -106,7 +106,7 @@ function landscape() {
   }
   return art
 }
-let source = landscape(),
+let source = fox(),
   original = false,
   version = 0
 let selection = source
@@ -157,36 +157,100 @@ function sample(w, h, n) {
   cache = { image: selection, w, h, n, data }
   return data
 }
-function convert() {
-  const W = (pixels.width = +$('width').value)
-  const H = (pixels.height = +$('height').value)
+const fixedPalette = (mode) =>
+  (palettes[mode] || []).map((hex) =>
+    hex.match(/../g).map((n) => parseInt(n, 16)),
+  )
+function render(W, H, method, outline) {
   const fit = Math.min(W / selection.width, H / selection.height)
   const locked = $('lock').checked
   const w = locked ? W : clamp(selection.width * fit, 1, W),
     h = locked ? H : clamp(selection.height * fit, 1, H)
-  $('hint').textContent =
-    w === W && h === H ? '' : '等比居中，空白区域透明。可按输出比例裁剪。'
-  const method = $('method').value
-  const classic = method === 'classic'
-  const strength = method === 'detail' ? +$('strength').value / 100 : 0
-  $('strengthRow').hidden = method !== 'detail'
-  $('amount').value = $('strength').value + '%'
+  const classic = method === 'classic',
+    smart = method === 'smart'
   const n = classic
     ? 1
-    : Math.min(8, Math.ceil(1 / fit), Math.floor(1024 / Math.max(w, h)))
+    : Math.min(
+        8,
+        Math.ceil(1 / fit),
+        Math.floor((smart ? 512 : 1024) / Math.max(w, h)),
+      )
   const data = sample(w, h, n)
-  const rgba = classic ? data.slice() : reduce(data, w, h, n, strength)
-  const ctx = pixels.getContext('2d')
-  const frame = new ImageData(rgba, w, h)
-  const mode = $('palette').value
-  const colors =
-    mode === 'auto'
-      ? classic
-        ? extract(frame.data)
-        : perceptualPalette(frame.data)
-      : (palettes[mode] || []).map((hex) =>
-          hex.match(/../g).map((n) => parseInt(n, 16)),
+  let rgba, stroke, plan
+  if (smart) {
+    if (!cache.plan)
+      cache.plan = Smart.prepare(data, w, h, n, reduce(data, w, h, n, 0))
+    plan = cache.plan
+    stroke = Smart.stroke(plan, outline)
+    rgba = stroke.data
+  } else {
+    rgba = classic
+      ? data.slice()
+      : reduce(
+          data,
+          w,
+          h,
+          n,
+          method === 'detail' ? +$('strength').value / 100 : 0,
         )
+  }
+  const mode = $('palette').value,
+    limit = mode === 'auto' ? 24 : Number(mode)
+  const colors = limit
+    ? (classic ? extract : perceptualPalette)(rgba, limit)
+    : fixedPalette(mode)
+  quantize(rgba, w, colors, $('dither').checked, !classic)
+  if (smart && colors.length && !$('dither').checked)
+    Smart.clean(rgba, plan, stroke.ink)
+  const target = document.createElement('canvas')
+  target.width = W
+  target.height = H
+  target
+    .getContext('2d')
+    .putImageData(
+      new ImageData(rgba, w, h),
+      Math.floor((W - w) / 2),
+      Math.floor((H - h) / 2),
+    )
+  return { target, colors, padded: w !== W || h !== H, kind: stroke?.kind }
+}
+function convert() {
+  const method = $('method').value
+  const dimension = (id) => clamp(+$(id).value || pixels[id], 1, 512)
+  const { target, colors, padded, kind } = render(
+    dimension('width'),
+    dimension('height'),
+    method,
+    $('outline').value,
+  )
+  pixels.width = target.width
+  pixels.height = target.height
+  pixels.getContext('2d').drawImage(target, 0, 0)
+  const key = JSON.stringify([
+    region,
+    target.width,
+    target.height,
+    method,
+    method === 'smart' && $('outline').value,
+    method === 'detail' && $('strength').value,
+    $('palette').value,
+    colors.length > 0 && $('dither').checked,
+    $('lock').checked,
+  ])
+  Paint.attach(key, pixels, colors, () => preview(false))
+  $('hint').textContent = padded
+    ? '等比居中，空白区域透明。可按输出比例裁剪。'
+    : ''
+  $('smartControls').hidden = method !== 'smart'
+  $('edgeNote').textContent =
+    {
+      outer: '沿主体外侧描一格，贴边处可能留空。',
+      local: '加深连续明暗边界，适合背景复杂的照片。',
+      off: '保留色块整理与细节保护，不额外描边。',
+      none: '未找到可描边的外侧区域。',
+    }[kind] || ''
+  $('strengthRow').hidden = method !== 'detail'
+  $('amount').value = $('strength').value + '%'
   $('colors').replaceChildren(
     ...colors.map((rgb) => {
       const swatch = document.createElement('i')
@@ -196,9 +260,72 @@ function convert() {
   )
   $('colors').style.display = colors.length ? 'flex' : 'none'
   $('dither').disabled = !colors.length
-  quantize(frame.data, w, colors, $('dither').checked, !classic)
-  ctx.putImageData(frame, Math.floor((W - w) / 2), Math.floor((H - h) / 2))
   preview(false)
+}
+function compare() {
+  const root = $('results')
+  root.replaceChildren()
+  const style = $('outline').value === 'bold' ? 'bold' : 'auto'
+  $('conditions').textContent =
+    $('palette').selectedOptions[0].textContent +
+    '　·　' +
+    ($('dither').checked && !$('dither').disabled ? '抖动开' : '抖动关') +
+    '　·　同一选区，按长边缩放，不含精修'
+  for (const edge of [16, 32]) {
+    const ratioSource = $('lock').checked ? selection : pixels
+    const scale = edge / Math.max(ratioSource.width, ratioSource.height)
+    const w = Math.max(1, Math.round(ratioSource.width * scale)),
+      h = Math.max(1, Math.round(ratioSource.height * scale))
+    const size = document.createElement('strong')
+    size.textContent = w + ' × ' + h + ' px'
+    root.append(size)
+    for (const [method, line, title] of [
+      ['detail', 'off', '细节优先 ' + $('strength').value + '%'],
+      ['smart', 'off', '智能 · 无描边'],
+      ['smart', style, style === 'bold' ? '智能 · 深色' : '智能 · 自然'],
+    ]) {
+      const { target } = render(w, h, method, line)
+      const btn = document.createElement('button')
+      const full = new Image(),
+        tiny = new Image()
+      full.src = tiny.src = target.toDataURL()
+      full.className = 'zoom'
+      btn.append(title, full, tiny)
+      btn.onclick = () => {
+        $('method').value = method
+        if (method === 'smart') $('outline').value = line
+        $('width').value = w
+        $('height').value = h
+        $('comparison').close()
+        convert()
+      }
+      root.append(btn)
+    }
+  }
+  $('comparison').showModal()
+}
+$('compare').onclick = compare
+$('dismiss').onclick = () => $('comparison').close()
+function replaceSource(image, name) {
+  Paint.reset()
+  $('comparison').close()
+  $('editor').close()
+  if (selection !== source) selection.close()
+  source.close?.()
+  source = selection = image
+  $('name').textContent = name
+  updateSelection(image, { x: 0, y: 0, w: image.width, h: image.height })
+}
+for (const [id, draw] of [
+  ['foxDemo', fox],
+  ['lakeDemo', landscape],
+]) {
+  $(id).onclick = () => {
+    if (!Paint.allowReplace()) return
+    version++
+    document.querySelector('[role=alert]').textContent = ''
+    replaceSource(draw(), '示例 · ' + $(id).textContent)
+  }
 }
 function preview(showOriginal) {
   original = showOriginal
@@ -212,6 +339,7 @@ function preview(showOriginal) {
   const actual =
     !original && $('actual').getAttribute('aria-pressed') === 'true'
   $('actual').disabled = original
+  $('touchup').disabled = original
   const fit = actual
     ? 1
     : Math.min(
@@ -247,7 +375,8 @@ function preview(showOriginal) {
   }
 }
 async function loadImage(file) {
-  if (!file) return
+  if (!file || $('paint').open) return
+  if (!Paint.allowReplace()) return
   const id = ++version
   const alert = document.querySelector('[role=alert]')
   alert.textContent = ''
@@ -259,13 +388,7 @@ async function loadImage(file) {
       image.close()
       return
     }
-    $('editor').close()
-    if (selection !== source) selection.close()
-    source.close?.()
-    selection = image
-    source = image
-    $('name').textContent = file.name
-    updateSelection(image, { x: 0, y: 0, w: image.width, h: image.height })
+    replaceSource(image, file.name)
   } catch {
     if (id === version)
       alert.textContent = '无法读取图片，请选择有效的 PNG、JPG 或 WebP 文件。'
@@ -310,7 +433,8 @@ for (const key of ['width', 'height']) {
 $('lock').onchange = () => longEdge(Math.max(pixels.width, pixels.height))
 for (const btn of document.querySelectorAll('.presets button'))
   btn.onclick = () => longEdge(+btn.textContent)
-$('method').onchange =
+$('outline').onchange =
+  $('method').onchange =
   $('strength').oninput =
   $('palette').onchange =
   $('dither').onchange =
@@ -318,12 +442,13 @@ $('method').onchange =
 $('reset').onclick = () => {
   $('actual').setAttribute('aria-pressed', false)
   $('lock').checked = true
-  $('method').value = 'detail'
+  $('method').value = 'smart'
+  $('outline').value = 'auto'
   $('strength').value = 60
   $('palette').value = 'auto'
   $('scale').value = 1
   $('grid').checked = $('dither').checked = false
-  longEdge(96)
+  longEdge(32)
 }
 $('save').onclick = () => {
   const out = document.createElement('canvas')

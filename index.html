@@ -2,7 +2,11 @@
 <html lang="zh-CN">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PixelKit · 像素画工坊</title>
+  <title>PixelKit · 图片转像素画</title>
+  <meta
+    name="description"
+    content="本地图片转像素画，支持裁剪、16×16 和 32×32 对比、自然描边、逐格精修和透明 PNG 导出。"
+  />
   <link rel="stylesheet" href="style.css" />
   <header>
     <b
@@ -14,27 +18,32 @@
   </header>
   <main>
     <h1>图片转像素画</h1>
-    <p>拖入或粘贴图片，裁剪主体，设置像素尺寸与配色。</p>
+    <p>拖入或粘贴图片，裁剪主体，再用 16 和 32 像素对比轮廓。</p>
     <div class="layout">
       <section>
         <div class="bar">
-          <strong id="name">示例 · 暮色湖畔</strong>
+          <strong id="name">示例 · 围巾小狐</strong>
           <div class="tabs">
-            <button id="before">原图</button
+            <button id="compare">对比</button><button id="before">原图</button
             ><button id="after" aria-pressed="true">像素画</button>
           </div>
         </div>
         <div id="stage"><canvas aria-label="图片预览"></canvas></div>
         <div class="bar">
-          <small id="info"></small
+          <small id="info"></small><button id="touchup">逐格精修</button
           ><button id="actual" aria-pressed="false">1:1 预览</button
           ><label><input id="grid" type="checkbox" /> 显示网格</label>
         </div>
+        <small id="edited" hidden>已精修 · 仅应用于当前选区和转换设置</small>
       </section>
       <aside>
         <div class="row">
           <button class="upload" id="open">＋ 选择图片</button
           ><button id="crop">裁剪图片</button>
+        </div>
+        <div class="row examples">
+          <small>试用示例</small><button id="foxDemo">围巾小狐</button
+          ><button id="lakeDemo">暮色湖畔</button>
         </div>
         <input
           hidden
@@ -52,24 +61,36 @@
         </div>
         <div class="row dimensions">
           <label
-            >宽 <input type="number" id="width" min="1" max="512" value="96"
+            >宽 <input type="number" id="width" min="1" max="512" value="32"
           /></label>
           ×
           <label
-            >高 <input type="number" id="height" min="1" max="512" value="64"
+            >高 <input type="number" id="height" min="1" max="512" value="32"
           /></label>
         </div>
         <div class="row presets">
-          <small>长边</small><button>32</button><button>64</button
-          ><button>128</button><button>256</button>
+          <small>长边</small><button>16</button><button>32</button
+          ><button>64</button><button>128</button><button>256</button>
         </div>
         <small id="hint"></small>
         <label for="method">转换算法</label>
         <select id="method">
+          <option value="smart">智能保真</option>
           <option value="detail">细节优先</option>
           <option value="smooth">平滑缩小</option>
           <option value="classic">经典 · 旧版</option>
         </select>
+        <div id="smartControls">
+          <div class="row">
+            <label for="outline">描边</label
+            ><select id="outline">
+              <option value="auto">自然描边</option>
+              <option value="bold">深色描边</option>
+              <option value="off">关闭</option>
+            </select>
+          </div>
+          <small id="edgeNote"></small>
+        </div>
         <div class="row" id="strengthRow">
           <label for="strength">细节强度</label
           ><input
@@ -83,6 +104,8 @@
         <label for="palette">调色板</label>
         <select id="palette">
           <option value="auto">自动提取 · 24 色</option>
+          <option value="16">自动提取 · 16 色</option>
+          <option value="8">自动提取 · 8 色</option>
           <option value="full">保留原色</option>
           <option value="dusk">落日紫 · 8 色</option>
           <option value="game">复古绿 · 4 色</option>
@@ -104,6 +127,40 @@
     <p role="alert"></p>
   </main>
 
+  <dialog id="paint">
+    <div class="bar">
+      <strong>逐格精修</strong><button id="discard">取消</button>
+    </div>
+    <div class="paintLayout">
+      <div id="pad">
+        <canvas id="draftCanvas" aria-label="逐格精修画布"></canvas>
+        <div id="paintGrid"></div>
+      </div>
+      <div class="tools">
+        <div class="row">
+          <label>画笔 <input type="color" id="brush" /></label
+          ><button id="pick">取色</button><button id="erase">橡皮</button>
+        </div>
+        <div id="swatches"></div>
+        <div class="row">
+          <button id="undo">撤销</button><button id="redo">重做</button
+          ><button id="clearPaint">还原</button>
+        </div>
+        <p>
+          点按或拖动画笔，每格一色。修改只保存在当前图片的这组设置中，切换图片或刷新会清空。
+        </p>
+        <button id="commitPaint" class="primary">应用精修</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="comparison">
+    <div class="bar">
+      <strong>小尺寸对比</strong><button id="dismiss">关闭</button>
+    </div>
+    <p id="conditions"></p>
+    <div id="results"></div>
+    <small>每张图下方为 1:1 预览。点选任一结果，应用尺寸与算法。</small>
+  </dialog>
   <dialog id="editor">
     <div class="bar">
       <strong>裁剪图片</strong><button id="cancel">取消</button>
@@ -124,6 +181,9 @@
     <button class="primary" id="apply">应用裁剪</button>
   </dialog>
   <script src="pixel.js"></script>
+  <script src="demo.js"></script>
+  <script src="smart.js"></script>
+  <script src="paint.js"></script>
   <script src="app.js"></script>
   <script src="crop.js"></script>
 </html>

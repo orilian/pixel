@@ -402,3 +402,210 @@ section .bar {
     font-size: 12px;
   }
 }
+.examples button {
+  font-size: 13px;
+  padding: 4px 8px;
+  background: transparent;
+}
+#compare {
+  color: var(--accent);
+  font-weight: 600;
+}
+#smartControls {
+  background: #f7f6fd;
+  padding: 10px;
+  border-radius: 10px;
+}
+#outline {
+  width: 68%;
+  padding: 8px;
+  background: white;
+}
+#edgeNote {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+#results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#results strong {
+  grid-column: 1/-1;
+  font: 600 14px monospace;
+}
+#results button {
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #383150;
+  background: #f6f5fa;
+  border: 2px solid transparent;
+}
+#results button:hover,
+#results button:focus-visible {
+  border-color: var(--accent);
+}
+#results img {
+  image-rendering: pixelated;
+}
+#results .zoom {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: repeating-conic-gradient(#eeedf4 0 25%, white 0 50%) 0/16px 16px;
+}
+#comparison {
+  width: min(94vw, 720px);
+}
+#comparison p {
+  font-size: 13px;
+}
+#comparison .bar {
+  padding: 0;
+}
+#comparison small {
+  font-size: 13px;
+}
+aside {
+  gap: 10px;
+}
+aside select {
+  padding: 10px;
+}
+@media (max-width: 550px) {
+  #results {
+    gap: 4px;
+  }
+  #results button {
+    font-size: 11px;
+    padding: 6px 1px;
+  }
+  .tabs button {
+    padding: 7px;
+  }
+  .presets button {
+    padding: 7px;
+  }
+}
+#touchup {
+  color: var(--accent);
+  background: #eeeaff;
+  padding: 8px 12px;
+  font-weight: bold;
+}
+#edited {
+  padding: 0 18px 10px;
+  color: var(--accent);
+}
+.paintLayout {
+  display: grid;
+  grid-template-columns: 1fr 245px;
+  gap: 18px;
+}
+#pad {
+  position: relative;
+  min-width: 0;
+  height: min(54vh, 490px);
+  background: repeating-conic-gradient(#eeedf4 0 25%, #f8f7fc 0 50%) 0/22px 22px;
+}
+#draftCanvas {
+  touch-action: none;
+  image-rendering: pixelated;
+}
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tools .row button {
+  font-size: 14px;
+}
+.tools button[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+}
+#brush {
+  border: 0;
+  background: transparent;
+  width: 40px;
+  height: 34px;
+}
+#swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+#swatches button {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #0002;
+  border-radius: 5px;
+}
+#swatches button:hover {
+  outline: 2px solid var(--accent);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 710px) {
+  .paintLayout {
+    grid-template-columns: 100%;
+    gap: 8px;
+  }
+  #pad {
+    height: 38vh;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .tools p {
+    font-size: 12px;
+    margin: 0;
+  }
+  #swatches {
+    grid-template-columns: repeat(10, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  #touchup {
+    padding: 7px 4px;
+  }
+  section .bar {
+    gap: 3px;
+    padding: 10px 7px;
+  }
+}
+#paintGrid {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background-image:
+    linear-gradient(to right, #755f9826 1px, transparent 1px),
+    linear-gradient(to bottom, #755f9826 1px, transparent 1px);
+}
+@media (max-width: 820px) and (min-height: 690px) {
+  section {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    box-shadow: 0 6px 18px #29244414;
+  }
+  #stage {
+    min-height: clamp(170px, 29vh, 280px);
+  }
+  aside {
+    scroll-margin-top: 50vh;
+  }
+  aside :is(input, select, button) {
+    scroll-margin-top: 52vh;
+  }
+}
