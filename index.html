@@ -14,7 +14,7 @@
   </header>
   <main>
     <h1>图片转像素画</h1>
-    <p>拖入图片或按 Ctrl + V 粘贴，调整像素和配色，导出 PNG。</p>
+    <p>拖入或粘贴图片，裁剪主体，设置像素尺寸与配色。</p>
     <div class="layout">
       <section>
         <div class="bar">
@@ -27,11 +27,15 @@
         <div id="stage"><canvas aria-label="图片预览"></canvas></div>
         <div class="bar">
           <small id="info"></small
+          ><button id="actual" aria-pressed="false">1:1 预览</button
           ><label><input id="grid" type="checkbox" /> 显示网格</label>
         </div>
       </section>
       <aside>
-        <button class="upload" id="open">＋　选择图片</button>
+        <div class="row">
+          <button class="upload" id="open">＋ 选择图片</button
+          ><button id="crop">裁剪图片</button>
+        </div>
         <input
           hidden
           type="file"
@@ -41,8 +45,41 @@
         <div class="bar">
           <strong>转换设置</strong><button id="reset">重置</button>
         </div>
-        <label for="size">长边像素数 <output id="count"></output></label>
-        <input type="range" id="size" min="16" max="256" step="4" value="128" />
+
+        <div class="row">
+          <label>像素尺寸</label
+          ><label><input type="checkbox" id="lock" checked /> 锁定比例</label>
+        </div>
+        <div class="row dimensions">
+          <label
+            >宽 <input type="number" id="width" min="1" max="512" value="96"
+          /></label>
+          ×
+          <label
+            >高 <input type="number" id="height" min="1" max="512" value="64"
+          /></label>
+        </div>
+        <div class="row presets">
+          <small>长边</small><button>32</button><button>64</button
+          ><button>128</button><button>256</button>
+        </div>
+        <small id="hint"></small>
+        <label for="method">转换算法</label>
+        <select id="method">
+          <option value="detail">细节优先</option>
+          <option value="smooth">平滑缩小</option>
+          <option value="classic">经典 · 旧版</option>
+        </select>
+        <div class="row" id="strengthRow">
+          <label for="strength">细节强度</label
+          ><input
+            type="range"
+            min="0"
+            max="100"
+            id="strength"
+            value="60"
+          /><output id="amount"></output>
+        </div>
         <label for="palette">调色板</label>
         <select id="palette">
           <option value="auto">自动提取 · 24 色</option>
@@ -56,9 +93,9 @@
         <hr />
         <label for="scale">导出倍率</label>
         <select id="scale">
-          <option value="1">1×</option>
+          <option value="1" selected>1×</option>
           <option value="4">4×</option>
-          <option value="8" selected>8×</option>
+          <option value="8">8×</option>
           <option value="16">16×</option>
         </select>
         <button class="primary" id="save">↓　导出 PNG</button>
@@ -66,6 +103,27 @@
     </div>
     <p role="alert"></p>
   </main>
+
+  <dialog id="editor">
+    <div class="bar">
+      <strong>裁剪图片</strong><button id="cancel">取消</button>
+    </div>
+    <div id="board">
+      <canvas id="photo"></canvas>
+      <div id="box">
+        <i data-corner="nw"></i><i data-corner="ne"></i><i data-corner="sw"></i
+        ><i data-corner="se"></i>
+      </div>
+    </div>
+    <p>拖动选框移动，拖动四角缩放，也可以直接拉出新选区。</p>
+    <div class="row">
+      <button id="all">整张</button><button id="square">正方形</button
+      ><button id="match">按输出比例</button><output id="region"></output>
+    </div>
+    <div class="row coords"></div>
+    <button class="primary" id="apply">应用裁剪</button>
+  </dialog>
   <script src="pixel.js"></script>
   <script src="app.js"></script>
+  <script src="crop.js"></script>
 </html>

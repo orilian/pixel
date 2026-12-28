@@ -109,20 +109,81 @@ function landscape() {
 let source = landscape(),
   original = false,
   version = 0
+let selection = source
+let region = { x: 0, y: 0, w: source.width, h: source.height }
+const clamp = (n, min, max) => Math.max(min, Math.min(max, Math.round(n)))
+function setSize(axis, value) {
+  const other = axis === 'width' ? 'height' : 'width'
+  $(axis).value = clamp(value, 1, 512)
+  if ($('lock').checked) {
+    const ratio = selection[other] / selection[axis]
+    $(other).value = clamp($(axis).value * ratio, 1, 512)
+    if ($(axis).value * ratio > 512) $(axis).value = clamp(512 / ratio, 1, 512)
+  }
+  convert()
+}
+function longEdge(n) {
+  const axis = selection.width >= selection.height ? 'width' : 'height'
+  if (!$('lock').checked) {
+    const factor = n / Math.max(+$('width').value, +$('height').value)
+    for (const key of ['width', 'height'])
+      $(key).value = clamp($(key).value * factor, 1, 512)
+    convert()
+  } else setSize(axis, n)
+}
+function updateSelection(image, rect) {
+  if (selection !== source) selection.close()
+  selection = image
+  region = rect
+  $('crop').textContent = image === source ? '裁剪图片' : '调整裁剪'
+  longEdge(Math.max(+$('width').value, +$('height').value))
+}
+const scratch = document.createElement('canvas')
+const sampler = scratch.getContext('2d', { willReadFrequently: true })
+let cache
+function sample(w, h, n) {
+  if (
+    cache?.image === selection &&
+    cache.w === w &&
+    cache.h === h &&
+    cache.n === n
+  )
+    return cache.data
+  scratch.width = w * n
+  scratch.height = h * n
+  sampler.imageSmoothingQuality = 'high'
+  sampler.drawImage(selection, 0, 0, scratch.width, scratch.height)
+  const data = sampler.getImageData(0, 0, scratch.width, scratch.height).data
+  cache = { image: selection, w, h, n, data }
+  return data
+}
 function convert() {
-  const n = Number($('size').value)
-  $('count').value = n + ' px'
-  const ratio = n / Math.max(source.width, source.height)
-  const w = (pixels.width = Math.max(1, Math.round(source.width * ratio)))
-  const h = (pixels.height = Math.max(1, Math.round(source.height * ratio)))
+  const W = (pixels.width = +$('width').value)
+  const H = (pixels.height = +$('height').value)
+  const fit = Math.min(W / selection.width, H / selection.height)
+  const locked = $('lock').checked
+  const w = locked ? W : clamp(selection.width * fit, 1, W),
+    h = locked ? H : clamp(selection.height * fit, 1, H)
+  $('hint').textContent =
+    w === W && h === H ? '' : '等比居中，空白区域透明。可按输出比例裁剪。'
+  const method = $('method').value
+  const classic = method === 'classic'
+  const strength = method === 'detail' ? +$('strength').value / 100 : 0
+  $('strengthRow').hidden = method !== 'detail'
+  $('amount').value = $('strength').value + '%'
+  const n = classic
+    ? 1
+    : Math.min(8, Math.ceil(1 / fit), Math.floor(1024 / Math.max(w, h)))
+  const data = sample(w, h, n)
+  const rgba = classic ? data.slice() : reduce(data, w, h, n, strength)
   const ctx = pixels.getContext('2d')
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(source, 0, 0, w, h)
-  const frame = ctx.getImageData(0, 0, w, h)
+  const frame = new ImageData(rgba, w, h)
   const mode = $('palette').value
   const colors =
     mode === 'auto'
-      ? extract(frame.data)
+      ? classic
+        ? extract(frame.data)
+        : perceptualPalette(frame.data)
       : (palettes[mode] || []).map((hex) =>
           hex.match(/../g).map((n) => parseInt(n, 16)),
         )
@@ -135,22 +196,30 @@ function convert() {
   )
   $('colors').style.display = colors.length ? 'flex' : 'none'
   $('dither').disabled = !colors.length
-  quantize(frame.data, w, colors, $('dither').checked)
-  ctx.putImageData(frame, 0, 0)
+  quantize(frame.data, w, colors, $('dither').checked, !classic)
+  ctx.putImageData(frame, Math.floor((W - w) / 2), Math.floor((H - h) / 2))
   preview(false)
 }
 function preview(showOriginal) {
   original = showOriginal
   $('before').setAttribute('aria-pressed', original)
   $('after').setAttribute('aria-pressed', !original)
-  $('grid').disabled = original
-  const image = original ? source : pixels
+  $('grid').disabled =
+    original || $('actual').getAttribute('aria-pressed') === 'true'
+  const image = original ? selection : pixels
   const w = image.width,
     h = image.height
-  const fit = Math.min(
-    ($('stage').clientWidth - 32) / w,
-    ($('stage').clientHeight - 32) / h,
-  )
+  const actual =
+    !original && $('actual').getAttribute('aria-pressed') === 'true'
+  $('actual').disabled = original
+  const fit = actual
+    ? 1
+    : Math.min(
+        ($('stage').clientWidth - 32) / w,
+        ($('stage').clientHeight - 32) / h,
+      )
+  canvas.classList.toggle('actual', actual)
+  $('stage').classList.toggle('scroll', actual)
   canvas.style.width = w * fit + 'px'
   canvas.style.height = h * fit + 'px'
   const factor = original
@@ -161,7 +230,7 @@ function preview(showOriginal) {
   const ctx = canvas.getContext('2d')
   ctx.imageSmoothingEnabled = original
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
-  if (!original && $('grid').checked) {
+  if (!original && !actual && $('grid').checked) {
     ctx.fillStyle = '#ffffff49'
     for (let x = 0; x < canvas.width; x += factor)
       ctx.fillRect(x, 0, 1, canvas.height)
@@ -171,6 +240,8 @@ function preview(showOriginal) {
   $('info').textContent = w + ' × ' + h + ' px'
   for (const option of $('scale').options) {
     const s = Number(option.value)
+    option.disabled = Math.max(pixels.width, pixels.height) * s > 4096
+    if (option.disabled && option.selected) $('scale').value = 1
     option.textContent =
       s + '×　' + pixels.width * s + ' × ' + pixels.height * s + ' px'
   }
@@ -188,10 +259,13 @@ async function loadImage(file) {
       image.close()
       return
     }
+    $('editor').close()
+    if (selection !== source) selection.close()
     source.close?.()
+    selection = image
     source = image
     $('name').textContent = file.name
-    convert()
+    updateSelection(image, { x: 0, y: 0, w: image.width, h: image.height })
   } catch {
     if (id === version)
       alert.textContent = '无法读取图片，请选择有效的 PNG、JPG 或 WebP 文件。'
@@ -213,16 +287,43 @@ document.ondrop = (e) => {
   loadImage(e.dataTransfer.files[0])
 }
 document.onpaste = (e) => loadImage(e.clipboardData.files[0])
+$('actual').onclick = () => {
+  $('actual').setAttribute(
+    'aria-pressed',
+    $('actual').getAttribute('aria-pressed') !== 'true',
+  )
+  preview(false)
+}
 $('before').onclick = () => preview(true)
 $('after').onclick = () => preview(false)
 $('grid').onchange = () => preview(false)
-$('size').oninput = $('palette').onchange = $('dither').onchange = convert
+for (const key of ['width', 'height']) {
+  const field = $(key)
+  field.oninput = () => {
+    if (field.value && field.validity.valid) setSize(key, +field.value)
+  }
+  field.onchange = field.onblur = () => {
+    if (!field.value || !field.validity.valid)
+      setSize(key, +field.value || pixels[key])
+  }
+}
+$('lock').onchange = () => longEdge(Math.max(pixels.width, pixels.height))
+for (const btn of document.querySelectorAll('.presets button'))
+  btn.onclick = () => longEdge(+btn.textContent)
+$('method').onchange =
+  $('strength').oninput =
+  $('palette').onchange =
+  $('dither').onchange =
+    convert
 $('reset').onclick = () => {
-  $('size').value = 128
+  $('actual').setAttribute('aria-pressed', false)
+  $('lock').checked = true
+  $('method').value = 'detail'
+  $('strength').value = 60
   $('palette').value = 'auto'
-  $('scale').value = 8
+  $('scale').value = 1
   $('grid').checked = $('dither').checked = false
-  convert()
+  longEdge(96)
 }
 $('save').onclick = () => {
   const out = document.createElement('canvas')
