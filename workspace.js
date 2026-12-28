@@ -117,3 +117,17 @@
     document.getElementById(id).prepend(svg)
   }
 })()
+
+const exampleMenu = document.getElementById('examples')
+document.addEventListener('click', (e) => {
+  if (!exampleMenu.contains(e.target) || e.target.closest('button'))
+    exampleMenu.open = false
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') exampleMenu.open = false
+})
+
+if (location.protocol === 'https:' || location.protocol === 'http:') {
+  document.getElementById('downloadOffline').hidden =
+    document.documentElement.hasAttribute('data-offline')
+}

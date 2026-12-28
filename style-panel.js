@@ -291,7 +291,7 @@ const PixelStyle = (() => {
         H,
         el('method').value,
         el('outline').value,
-        el('lock').checked,
+        el('ratio').value==='original',
         s,
         true,
       )

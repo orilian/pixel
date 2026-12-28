@@ -112,24 +112,31 @@ let source = fox(),
 let selection = source
 let region = { x: 0, y: 0, w: source.width, h: source.height }
 const clamp = (n, min, max) => Math.max(min, Math.min(max, Math.round(n)))
+function sizingRatio() {
+  if ($('ratio').value === 'original') return selection
+  if ($('ratio').value === 'free') return null
+  const [width, height] = $('ratio').value.split(':').map(Number)
+  return { width, height }
+}
 function setSize(axis, value) {
   const other = axis === 'width' ? 'height' : 'width'
   $(axis).value = clamp(value, 1, 512)
-  if ($('lock').checked) {
-    const ratio = selection[other] / selection[axis]
+  const shape = sizingRatio()
+  if (shape) {
+    const ratio = shape[other] / shape[axis]
     $(other).value = clamp($(axis).value * ratio, 1, 512)
     if ($(axis).value * ratio > 512) $(axis).value = clamp(512 / ratio, 1, 512)
   }
   convert()
 }
 function longEdge(n) {
-  const axis = selection.width >= selection.height ? 'width' : 'height'
-  if (!$('lock').checked) {
+  const shape = sizingRatio()
+  if (!shape) {
     const factor = n / Math.max(+$('width').value, +$('height').value)
     for (const key of ['width', 'height'])
       $(key).value = clamp($(key).value * factor, 1, 512)
     convert()
-  } else setSize(axis, n)
+  } else setSize(shape.width >= shape.height ? 'width' : 'height', n)
 }
 function updateSelection(image, rect) {
   if (selection !== source) selection.close()
@@ -170,7 +177,7 @@ function render(
   H,
   method,
   outline,
-  locked = $('lock').checked,
+  locked = $('ratio').value === 'original',
   look = PixelStyle.current,
   gallery = false,
 ) {
@@ -292,7 +299,7 @@ function convert() {
     method === 'detail' && $('strength').value,
     $('palette').value,
     colors.length > 0 && $('dither').checked,
-    $('lock').checked,
+    $('ratio').value === 'original',
   ])
   Paint.attach(key, pixels, colors, () => preview(false))
   $('coverageRow').hidden = $('offsetRow').hidden = $('frame').value !== 'focus'
@@ -337,7 +344,7 @@ function compare(custom = false) {
     if (![$('cw'), $('ch')].every((e) => e.value && e.reportValidity())) return
     dims.push([+$('cw').value, +$('ch').value])
   } else {
-    const ratioSource = $('lock').checked ? selection : pixels
+    const ratioSource = sizingRatio() || pixels
     for (const edge of [16, 32]) {
       const scale = edge / Math.max(ratioSource.width, ratioSource.height)
       dims.push([
@@ -353,7 +360,7 @@ function compare(custom = false) {
     $('frame').selectedOptions[0].textContent +
     ' · 同一选区，不含精修'
   const locked =
-    $('lock').checked &&
+    $('ratio').value === 'original' &&
     (!custom ||
       (+$('cw').value === pixels.width && +$('ch').value === pixels.height))
   for (const [w, h] of dims) {
@@ -378,7 +385,8 @@ function compare(custom = false) {
       btn.onclick = () => {
         $('method').value = method
         if (method === 'smart') $('outline').value = line
-        $('lock').checked = locked
+        if (custom && (w !== pixels.width || h !== pixels.height))
+          $('ratio').value = 'free'
         $('width').value = w
         $('height').value = h
         $('comparison').close()
@@ -521,7 +529,7 @@ for (const key of ['width', 'height']) {
       setSize(key, +field.value || pixels[key])
   }
 }
-$('lock').onchange = () => longEdge(Math.max(pixels.width, pixels.height))
+$('ratio').onchange = () => longEdge(Math.max(pixels.width, pixels.height))
 for (const btn of document.querySelectorAll('.presets button'))
   btn.onclick = () => longEdge(+btn.textContent)
 $('outline').onchange =
@@ -552,15 +560,6 @@ $('dither').onchange = () => {
   if ($('dither').checked) $('simplify').checked = false
   convert()
 }
-$('wide').onclick = () => {
-  $('lock').checked = false
-  $('width').value = 100
-  $('height').value = 70
-  $('coverage').value = 100
-  $('frame').value = 'focus'
-  Scene.center()
-  convert()
-}
 $('battleDemo').onclick = async () => {
   if (!Paint.allowReplace()) return
   const id = ++version
@@ -577,16 +576,12 @@ $('battleDemo').onclick = async () => {
     img.src = battleURL
     await img.decode()
     if (id !== version) return
-    $('method').value = 'smart'
-    $('simplify').checked = true
-    $('dither').checked = false
     const bitmap = await createImageBitmap(img)
     if (id !== version) {
       bitmap.close()
       return
     }
     replaceSource(bitmap, '示例 · 剑光')
-    $('wide').click()
   } catch {
     document.querySelector('[role=alert]').textContent =
       '示例读取失败，请重试。'
@@ -599,7 +594,7 @@ $('reset').onclick = () => {
   $('frame').value = 'contain'
   $('simplify').checked = false
   $('actual').setAttribute('aria-pressed', false)
-  $('lock').checked = true
+  $('ratio').value = 'original'
   $('method').value = 'smart'
   $('outline').value = 'auto'
   $('strength').value = 60

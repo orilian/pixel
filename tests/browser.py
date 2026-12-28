@@ -62,14 +62,27 @@ with sync_playwright() as playwright:
     assert page.evaluate("document.querySelector('#paint').scrollWidth<=document.querySelector('#paint').clientWidth")
     page.click('#discard')
     assert page.evaluate("document.documentElement.scrollWidth")<=375
+    page.click('#examples summary')
     page.click('#lakeDemo')
     page.click('#compare')
     assert page.locator('#results strong').all_text_contents()==['16 × 11 px','32 × 21 px']
     page.click('#dismiss')
+    page.click('#examples summary')
     page.click('#foxDemo')
     page.select_option('#outline','bold')
     page.select_option('#scale','1')
     assert download().size==(32,32)
+    for ratio, dimensions in [('16:9',(160,90)), ('3:4',(120,160)), ('1:1',(160,160))]:
+        page.select_option('#ratio', ratio)
+        page.fill('#height' if ratio=='3:4' else '#width', '160')
+        assert download().size == dimensions
+    page.select_option('#ratio','free')
+    page.fill('#height','83')
+    assert download().size == (160,83)
+    before = download().tobytes()
+    for bg in ['light','dark','check']:
+        page.click('[data-bg='+bg+']')
+        assert download().tobytes() == before
     assert not errors,errors
     browser.close()
     print('Export, comparison, paint history, palette and mobile checks passed.')

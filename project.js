@@ -10,7 +10,7 @@
   const settings = [
     'width',
     'height',
-    'lock',
+    'ratio',
     'frame',
     'shift',
     'coverage',
@@ -184,6 +184,11 @@
         doc.name.length <= 1024 &&
         typeof doc.actual === 'boolean',
     )
+    if (
+      doc.options?.ratio === undefined &&
+      typeof doc.options?.lock === 'boolean'
+    )
+      doc.options.ratio = doc.options.lock ? 'original' : 'free'
     validateSettings(doc.options)
     const png = file.slice(start, end, 'image/png')
     const ihdr = new DataView(await png.slice(0, 24).arrayBuffer())

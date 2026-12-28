@@ -2,6 +2,7 @@
 <html lang="zh-CN">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
   <title>PixelKit · 图片转像素画</title>
   <meta
     name="description"
@@ -61,10 +62,23 @@
           ><label><input id="grid" type="checkbox" /> 显示网格</label>
         </div>
         <small id="edited" hidden>已精修 · 仅应用于当前选区和转换设置</small>
-        <div class="row examples">
-          <small>试用示例</small> <button id="battleDemo">剑光 · 100×70</button
-          ><button id="foxDemo">围巾小狐</button
-          ><button id="lakeDemo">暮色湖畔</button>
+        <div class="utility">
+          <details id="examples">
+            <summary>试用示例</summary>
+            <div class="row examples">
+              <button id="battleDemo">剑光</button
+              ><button id="foxDemo">围巾小狐</button
+              ><button id="lakeDemo">暮色湖畔</button>
+            </div>
+          </details>
+          <a
+            id="downloadOffline"
+            hidden
+            href="https://github.com/orilian/pixel/releases/latest/download/PixelKit-offline.zip"
+            rel="noreferrer"
+            title="含本地 AI 模型，解压后打开 index.html"
+            >下载离线版</a
+          >
         </div>
       </section>
       <aside>
@@ -80,16 +94,28 @@
           />
 
           <div class="row">
-            <label>像素尺寸</label
-            ><label><input type="checkbox" id="lock" checked /> 锁定比例</label>
+            <label for="ratio">画布比例</label
+            ><select id="ratio">
+              <option value="original">跟随原图</option>
+              <option value="free">自定义宽高</option>
+              <option>1:1</option>
+              <option>4:3</option>
+              <option>3:2</option>
+              <option>16:9</option>
+              <option>3:4</option>
+              <option>2:3</option>
+              <option>9:16</option>
+            </select>
           </div>
           <div class="row dimensions">
             <label
-              >宽 <input type="number" id="width" min="1" max="512" value="32"
+              >宽 (px)
+              <input type="number" id="width" min="1" max="512" value="32"
             /></label>
             ×
             <label
-              >高 <input type="number" id="height" min="1" max="512" value="32"
+              >高 (px)
+              <input type="number" id="height" min="1" max="512" value="32"
             /></label>
           </div>
           <div class="row presets">
@@ -97,7 +123,7 @@
             ><button>64</button><button>128</button><button>256</button>
           </div>
           <div class="row framing">
-            <button id="wide">100 × 70</button
+            <label for="frame">构图方式</label
             ><select id="frame" aria-label="构图方式">
               <option value="contain">完整保留</option>
               <option value="focus">主体铺满</option>

@@ -98,13 +98,16 @@ const AnimeAI = (() => {
   }
   async function readAssets(status, sam, runtimeOnly = false) {
     const buffers = []
-    if (location.protocol === 'file:') {
+    const offline = document.documentElement.hasAttribute('data-offline')
+    if (offline || location.protocol === 'file:') {
       try {
         await script('ai-pack/index.js')
       } catch {
+        if (offline) throw Error('请完整解压离线版，保留 ai-pack 文件夹。')
         status('未安装离线包，尝试在线读取模型…')
       }
     }
+    if (offline && !window.pixelPack) throw Error('离线包不完整')
     let loaded = 0
     for (const [index, [url, digest]] of Object.values(aiFiles).entries()) {
       if (runtimeOnly && index >= 3) break

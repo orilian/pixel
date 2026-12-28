@@ -289,8 +289,7 @@ aside input[type='number'],
   flex: 1;
   padding: 6px;
 }
-.settings .presets button[aria-pressed='true'],
-.settings #wide {
+.settings .presets button[aria-pressed='true'] {
   color: #d1c6ff;
   background: #38334f;
   box-shadow: inset 0 0 0 1px #64598d;
@@ -594,4 +593,55 @@ main .examples button:hover,
 #reset:hover {
   color: #f2efff;
   background: #373947;
+}
+
+#ratio,
+.framing #frame {
+  width: 60%;
+}
+.dimensions input[type='number'] {
+  min-width: 0;
+  flex: 1;
+}
+.utility {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 10px 18px;
+  font-size: 13px;
+  color: #c8cad7;
+}
+.utility a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.utility a:hover {
+  text-decoration: underline;
+}
+.utility summary {
+  cursor: pointer;
+}
+.utility .examples {
+  position: absolute;
+  bottom: 100%;
+  left: 8px;
+  background: #20212e;
+  border: 1px solid #424354;
+  border-radius: 10px;
+  box-shadow: 0 6px 22px #0005;
+  padding: 9px;
+  flex-wrap: wrap;
+}
+@media (max-width: 580px) {
+  .utility {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .utility .examples {
+    left: 0;
+    right: 0;
+    gap: 3px;
+  }
 }
