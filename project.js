@@ -158,7 +158,7 @@
     const head = new DataView(header)
     requireValid(
       new TextDecoder().decode(header.slice(0, 8)) === magic,
-      '请选择 PixelKit 保存的 .pixelkit 项目文件。',
+      '请选择像素炼金保存的 .pixelkit 项目文件。',
     )
     const metaSize = head.getUint32(8, true),
       sourceSize = head.getUint32(12, true)
@@ -322,7 +322,7 @@
       .textContent.replace(/\.[^.]+$/, '')
       .replace(/[<>:"/\\|?*\x00-\x1f]/g, '-')
       .slice(0, 80)
-    link.download = (safeName || 'PixelKit') + '.pixelkit'
+    link.download = (safeName || '像素炼金') + '.pixelkit'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
     return '已请求下载项目 · ' + (blob.size / MiB).toFixed(2) + ' MiB'

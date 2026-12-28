@@ -1,21 +1,6 @@
 const $ = (id) => document.getElementById(id)
 const canvas = document.querySelector('canvas')
 const pixels = document.createElement('canvas')
-const palettes = {
-  dusk: [
-    '221b40',
-    '493369',
-    '794997',
-    'b36199',
-    'e47b91',
-    'ffa078',
-    'ffd181',
-    'fff1c2',
-  ],
-  game: ['113e39', '37775c', '92b65d', 'e1eea4'],
-  mono: ['161620', '50505a', '898992', 'c5c5ca', 'ffffff'],
-}
-
 function landscape() {
   const art = document.createElement('canvas')
   art.width = 960
@@ -218,9 +203,7 @@ function render(
   if (profile) StyleLab.grade(rgba, w, h, profile, look, plan, stroke?.ink)
   const selected = $('palette').value
   const mode =
-      gallery && profile && !['auto', '16', '8'].includes(selected)
-        ? 'auto'
-        : selected,
+      gallery && profile && !isAutoPalette(selected) ? 'auto' : selected,
     limit = mode === 'auto' ? 24 : Number(mode)
   let colors = limit
     ? (classic ? extract : perceptualPalette)(rgba, limit)
@@ -328,6 +311,12 @@ function convert() {
   $('colors').replaceChildren(
     ...colors.map((rgb) => {
       const swatch = document.createElement('i')
+      swatch.title =
+        '#' +
+        rgb
+          .map((c) => Math.round(c).toString(16).padStart(2, '0'))
+          .join('')
+          .toUpperCase()
       swatch.style.background = 'rgb(' + rgb.join(',') + ')'
       return swatch
     }),

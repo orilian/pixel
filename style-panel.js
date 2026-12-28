@@ -242,8 +242,7 @@ const PixelStyle = (() => {
     current = s
     if (selectStyle && s.style !== 'none') {
       el('dither').checked = false
-      if (!['auto', '8', '16'].includes(el('palette').value))
-        el('palette').value = 'auto'
+      if (!isAutoPalette(el('palette').value)) el('palette').value = 'auto'
     }
     sync()
     convert()
@@ -291,7 +290,7 @@ const PixelStyle = (() => {
         H,
         el('method').value,
         el('outline').value,
-        el('ratio').value==='original',
+        el('ratio').value === 'original',
         s,
         true,
       )
