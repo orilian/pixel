@@ -2,15 +2,14 @@
 import base64
 import hashlib
 import json
-from pathlib import Path
+from runtime import root, runtime_files, model_specs
 import re
 from zipfile import ZipFile
 
-root = Path(__file__).resolve().parent
 out = root / "dist" / "pages"
 out.mkdir(parents=True, exist_ok=True)
 (out / ".nojekyll").touch()
-models = json.loads((root / "models.js").read_text().split("=", 1)[1])
+models = model_specs()
 files = {}
 with ZipFile(root / "dist/PixelKit-offline.zip") as package:
     for license_name in ("Apache-2.0.txt", "ORT-LICENSE.txt", "ORT-NOTICES.txt"):
@@ -34,12 +33,10 @@ with ZipFile(root / "dist/PixelKit-offline.zip") as package:
             raise ValueError(name)
         files[name] = [paths, expected, size]
 (out / "models.js").write_bytes(("const aiFiles = " + json.dumps(files, indent=2) + "\n").encode())
-html = (root/"index.html").read_text(encoding="utf8")
-for name in re.findall(r'(?:href|src)="([\w.-]+\.(?:css|js))"', html) + [
-    "battle.js", "landmark-model.js", "landmark-LICENSE.txt"
-]:
+html, assets = runtime_files()
+for name, data in assets.items():
     if name != "models.js":
-        (out/name).write_bytes((root/name).read_bytes().replace(b"\r\n", b"\n"))
+        (out / name).write_bytes(data)
 policy = ("default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; "
           "worker-src blob:; connect-src 'self' blob:; img-src 'self' data: blob:; "
           "style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'")

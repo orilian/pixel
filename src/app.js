@@ -567,7 +567,7 @@ $('battleDemo').onclick = async () => {
     if (typeof battleURL === 'undefined')
       await new Promise((resolve, reject) => {
         const script = document.createElement('script')
-        script.src = 'battle.js'
+        script.src = 'assets/examples/battle.js'
         script.onload = resolve
         script.onerror = reject
         document.head.append(script)

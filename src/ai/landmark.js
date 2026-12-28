@@ -56,7 +56,7 @@ const Landmark = (() => {
     if (!window.pixelFaceWeights)
       await new Promise((resolve, reject) => {
         const tag = document.createElement('script')
-        tag.src = 'landmark-model.js'
+        tag.src = 'assets/models/landmark-model.js'
         tag.onload = () => {
           tag.remove()
           resolve()

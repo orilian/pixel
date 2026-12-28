@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { extract, quantize } = require('./pixel.js')
+const { extract, quantize } = require('../src/core/pixel.js')
 
 test('transparent samples do not influence palette', () => {
   assert.deepEqual(extract([255, 0, 0, 0, 0, 1, 2, 255]), [[0, 1, 2]])
@@ -37,7 +37,7 @@ test('dithering diffuses error across adjacent pixels', () => {
   assert.deepEqual(data, [0, 0, 0, 255, 255, 255, 255, 255])
 })
 
-const { reduce, perceptualPalette } = require('./pixel.js')
+const { reduce, perceptualPalette } = require('../src/core/pixel.js')
 test('thin dark stroke survives strong reduction with increased contrast', () => {
   const rgba = []
   for (let y = 0; y < 8; y++)

@@ -6,11 +6,11 @@ import sys
 from pathlib import Path
 from urllib.request import urlopen
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[1]
 out = root / "ai-pack"
 out.mkdir(exist_ok=True)
 names = []
-for filename, (url, digest) in json.loads((root / "models.js").read_text().split("=",1)[1]).items():
+for filename, (url, digest) in json.loads((root / "src/ai/models.js").read_text().split("=",1)[1]).items():
     print("Checking", filename, flush=True)
     if len(sys.argv)>1:
         data = (Path(sys.argv[1]) / filename).read_bytes()

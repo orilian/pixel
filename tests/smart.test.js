@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { reduce, perceptualPalette, quantize } = require('./pixel.js')
-const Smart = require('./smart.js')
+const { reduce, perceptualPalette, quantize } = require('../src/core/pixel.js')
+const Smart = require('../src/core/smart.js')
 
 function fixture(w, h, n, fn) {
   const data = new Uint8ClampedArray(w * h * n * n * 4)

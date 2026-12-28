@@ -1,5 +1,5 @@
 """Rebuild the optional landmark model from hysts/anime-face-detector-hrnetv2.
-Run python build_landmark.py path/to/model.safetensors path/to/landmark-model.js
+Run python scripts/build_landmark.py path/to/model.safetensors assets/models/landmark-model.js
 Requires NumPy and ONNX 1.16.2. See landmark-LICENSE.txt.
 """
 import base64

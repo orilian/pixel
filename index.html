@@ -9,11 +9,11 @@
     name="description"
     content="本地图片转像素画，支持参考图风格、动漫抠图、图层构图、选择性描边、项目保存和透明 PNG 导出。"
   />
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="style-panel.css" />
-  <link rel="stylesheet" href="project.css" />
-  <link rel="stylesheet" href="layers.css" />
-  <link rel="stylesheet" href="workspace.css" />
+  <link rel="stylesheet" href="src/styles/style.css" />
+  <link rel="stylesheet" href="src/styles/style-panel.css" />
+  <link rel="stylesheet" href="src/styles/project.css" />
+  <link rel="stylesheet" href="src/styles/layers.css" />
+  <link rel="stylesheet" href="src/styles/workspace.css" />
   <header>
     <b
       ><svg viewBox="0 0 16 16" width="36" shape-rendering="crispEdges">
@@ -459,21 +459,21 @@
     <div class="row coords"></div>
     <button class="primary" id="apply">应用裁剪</button>
   </dialog>
-  <script src="pixel.js"></script>
-  <script src="demo.js"></script>
-  <script src="smart.js"></script>
-  <script src="paint.js"></script>
-  <script src="anime-lbp.js"></script>
-  <script src="faces.js"></script>
-  <script src="models.js"></script>
-  <script src="ai.js"></script>
-  <script src="scene.js"></script>
-  <script src="style-lab.js"></script>
-  <script src="style-panel.js"></script>
-  <script src="app.js"></script>
-  <script src="crop.js"></script>
-  <script src="layers.js"></script>
-  <script src="landmark.js"></script>
-  <script src="project.js"></script>
-  <script src="workspace.js"></script>
+  <script src="src/core/pixel.js"></script>
+  <script src="assets/examples/demo.js"></script>
+  <script src="src/core/smart.js"></script>
+  <script src="src/editor/paint.js"></script>
+  <script src="assets/models/anime-lbp.js"></script>
+  <script src="src/core/faces.js"></script>
+  <script src="src/ai/models.js"></script>
+  <script src="src/ai/ai.js"></script>
+  <script src="src/editor/scene.js"></script>
+  <script src="src/core/style-lab.js"></script>
+  <script src="src/ui/style-panel.js"></script>
+  <script src="src/app.js"></script>
+  <script src="src/editor/crop.js"></script>
+  <script src="src/editor/layers.js"></script>
+  <script src="src/ai/landmark.js"></script>
+  <script src="src/editor/project.js"></script>
+  <script src="src/ui/workspace.js"></script>
 </html>

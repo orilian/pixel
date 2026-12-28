@@ -3,12 +3,12 @@ import base64
 import hashlib
 import json
 from pathlib import Path
+from runtime import root, runtime_files, model_specs
 import re
 import sys
 from urllib.request import urlopen
 from zipfile import ZipFile, ZIP_DEFLATED
 
-root = Path(__file__).resolve().parent
 folder = root / "dist"
 folder.mkdir(exist_ok=True)
 archive = folder / "PixelKit-offline.zip"
@@ -21,7 +21,7 @@ licenses = {
     "ORT-NOTICES.txt": (ort+"ThirdPartyNotices.txt",
                         "cf7342f7ba482ef715ae58f5f497a8d3564fa255164175aea324cd293c5701a0")
 }
-html = (root / "index.html").read_text(encoding="utf8")
+html, assets = runtime_files()
 policy = ("default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; "
           "worker-src blob:; connect-src blob:; img-src 'self' data: blob:; "
           "style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'")
@@ -30,11 +30,9 @@ html = html.replace('<html lang=', '<html data-offline lang=').replace(
 html = html.replace("本机推理。无离线包时下载约 187 MB，图片不上传。", "使用内置离线模型，图片不上传。")
 html = html.replace("本地处理</span>", "离线版</span>")
 html = re.sub(r'<a\s+id="downloadOffline".*?</a\s*>', '', html, flags=re.S)
-assets = re.findall(r'(?:href|src)="([\w.-]+\.(?:css|js))"', html)
-assets += ["battle.js", "landmark-model.js", "landmark-LICENSE.txt"]
 pack = root / "ai-pack"
 manifest = json.loads((pack / "index.js").read_text().split("=",1)[1])
-models = json.loads((root / "models.js").read_text().split("=",1)[1])
+models = model_specs()
 if len(manifest) != len(models):
     raise ValueError("Run setup_ai.py first")
 with ZipFile(archive.with_suffix(".tmp"), "w", ZIP_DEFLATED, compresslevel=2) as z:
@@ -50,8 +48,8 @@ packaged as base64 chunks for offline use. See Apache-2.0.txt.
 HRNetV2 from hysts, converted and quantized. See landmark-LICENSE.txt.
 Anime face cascade by nagadomi. See license in anime-lbp.js.
 """)
-    for name in assets:
-        z.write(root / name, "PixelKit/"+name)
+    for name, data in assets.items():
+        z.writestr("PixelKit/" + name, data)
     for name,(url,digest) in licenses.items():
         data = ((Path(sys.argv[1]) / name).read_bytes() if len(sys.argv)>1
                 else urlopen(url,timeout=45).read())

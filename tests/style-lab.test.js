@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const Style = require('./style-lab')
+const Style = require('../src/core/style-lab')
 
 function fixture(zoom = 1) {
   const width = 16 * zoom
