@@ -33,4 +33,12 @@ def runtime_files():
             data = data.replace(lazy.encode(), Path(lazy).name.encode())
         assets[name] = data
         html = html.replace(f'"{path}"', f'"{name}"')
-    return html, assets
+    # All legal documents stay local, even when the offline ZIP is opened via file://.
+    for name in ("examples.txt", "anime-LICENSE.txt"):
+        assets[name] = (root / "docs/legal" / name).read_bytes()
+    assets["LICENSE.txt"] = (root / "LICENSE").read_bytes()
+    rights = (root / "docs/legal/rights.html").read_text(encoding="utf8")
+    rights = rights.replace("../../LICENSE", "LICENSE.txt").replace("../../assets/models/", "")
+    rights = rights.replace("https://orilian.github.io/pixel/", "")
+    assets["rights.html"] = rights.encode("utf8")
+    return html.replace("docs/legal/rights.html", "rights.html"), assets

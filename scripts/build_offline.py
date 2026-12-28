@@ -42,6 +42,10 @@ with ZipFile(archive.with_suffix(".tmp"), "w", ZIP_DEFLATED, compresslevel=2) as
 请保留同目录下的所有文件，包括 ai-pack。无需安装、登录或联网。
 如需保存进度请选择保存项目。项目包含原图，分享成图请只发送 PNG。
 
+自有部分允许个人非商业免费使用，完整条款见 LICENSE.txt。
+版权、素材来源、第三方许可和权利反馈见 rights.html。外部链接需联网。
+素材来源记录见 examples.txt。项目反馈为公开渠道，请勿提交敏感信息。
+
 ONNX Runtime Web 1.20.1, Microsoft (MIT). See ORT-LICENSE.txt and ORT-NOTICES.txt.
 jellybox/isnet-anime and Xenova/slimsam-77-uniform (Apache-2.0).
 Model URLs and revisions are recorded in models.js. ONNX bytes are unchanged,

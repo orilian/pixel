@@ -1,0 +1,24 @@
+name: 权利反馈与授权咨询
+description: 反馈项目素材或代码的权利问题，或咨询组织及商业使用许可。内容公开可见。
+title: "[权利与授权] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里是公开讨论区。请勿上传身份证件、合同、个人联系方式、未公开原图或项目文件。
+        如需保密，请仅说明希望获得私下联系渠道。提交咨询不代表已获授权。
+  - type: dropdown
+    id: category
+    attributes:
+      label: 事项
+      options:
+        - 权利反馈
+        - 授权咨询
+        - 请求私下联系渠道
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 公开说明
+      description: 反馈请列出涉及的页面、文件、权利类型、公开来源链接及诉求。咨询请简述用途和分发方式。如需保密可留空。

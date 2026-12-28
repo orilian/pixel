@@ -5,6 +5,8 @@
 
 `在线使用 <https://orilian.github.io/pixel/>`_　·　`下载完整离线版（约 210 MB） <https://github.com/orilian/pixel/releases/latest/download/PixelKit-offline.zip>`_　·　`版本与校验 <https://github.com/orilian/pixel/releases/latest>`_
 
+**个人非商业使用免费。** 自有部分保留其他权利。组织使用、商业使用或重新分发软件请先取得书面许可。
+
 跟着做一张像素画
 ----------------------------------------------
 
@@ -83,3 +85,11 @@
 图片与 AI 推理都在本机处理。像素炼金不上传作品，不提供云端存档。网页版由 GitHub Pages 托管，GitHub 会记录访问 IP。基础转换无需模型。首次使用角色识别、物品点选、五官定位时分别约需下载 187 MB、25 MB、24 MB，部分组件可共用。
 
 网络较慢时，建议下载 **PixelKit-offline.zip** 并完整解压，用桌面 Chrome 或 Edge 打开其中的 **index.html** 。请保留同目录下的所有文件，包括 ai-pack。GitHub 自动生成的 Source code 压缩包不包含完整离线模型。
+
+版权与授权
+----------------------------------------------
+
+- **软件许可**　自 v1.1.1 起，自有部分适用 `个人使用许可 <LICENSE>`_ 。可免费用于个人非商业创作，欢迎分享官方链接。第三方组件按各自许可使用。
+- **素材与输出**　请确认原画、参考图及色卡的使用权。转换为像素画、拼豆图纸或实物不会消除原有权利。项目不因处理取得用户素材或作品的权利。
+- **来源记录**　查看 `示例素材记录 <docs/legal/examples.txt>`_ 与 `版权声明与第三方许可 <https://orilian.github.io/pixel/rights.html#third-party>`_ 。离线版可断网打开 rights.html 查看各项声明。
+- **反馈与授权**　通过 `GitHub Issues <https://github.com/orilian/pixel/issues/new?template=rights.yml>`_ 提交权利反馈或授权咨询。该渠道公开可见，请勿提交身份证件、合同、私人联系方式或未公开原图。
