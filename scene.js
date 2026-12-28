@@ -25,14 +25,14 @@ const Scene = (() => {
     steps.length = 0
     draft = null
     proposals = null
+    if (typeof Layers !== 'undefined') Layers.reset()
     active = work = null
     version++
     dialog.close()
     el('sceneState').textContent = '全景'
     el('shift').value = 50
   }
-  function open(input) {
-    if (busy) return
+  function prepare(input) {
     if (!work || work.input !== input) {
       const scale = Math.min(1, 1536 / Math.max(input.width, input.height))
       const img = document.createElement('canvas')
@@ -44,6 +44,10 @@ const Scene = (() => {
       const data = dest.getImageData(0, 0, w, h)
       work = { input, img, data, w, h, faces: detectAnimeFaces(img) }
     }
+  }
+  function open(input) {
+    if (busy) return
+    prepare(input)
     const { w, h } = work
     draft = active
       ? { ...active, marks: active.marks.slice(), faces: [...active.faces] }
@@ -235,6 +239,7 @@ const Scene = (() => {
       ctx.strokeStyle = '#54ffab'
       for (const f of draft.faces)
         ctx.strokeRect(f.x - f.r, f.y - f.r, 2 * f.r, 2 * f.r)
+      if (typeof Landmark !== 'undefined') Landmark.draw(ctx, draft.faces)
     }
   }
   function remember() {
@@ -434,7 +439,8 @@ const Scene = (() => {
       if (f.r > 3) {
         if (!draft.manual) draft.faces = []
         draft.manual = true
-        draft.faces.push(f)
+        if (draft.faces.length < 128) draft.faces.push(f)
+        else status('脸框已达 128 个。可撤销或重置选区。')
         el('protect').checked = true
       }
     }
@@ -442,6 +448,22 @@ const Scene = (() => {
     preview()
   }
   view.onlostpointercapture = () => (drag = null)
+  function buildBackdrop() {
+    if (!work.backdrop) {
+      const back = document.createElement('canvas')
+      back.width = work.w
+      back.height = work.h
+      const brush = back.getContext('2d')
+      brush.filter =
+        'blur(' +
+        Math.max(1, work.w / 260) +
+        'px) saturate(55%) brightness(72%)'
+      brush.drawImage(work.img, 0, 0)
+      work.backdrop = brush.getImageData(0, 0, work.w, work.h).data
+      for (let k = 0; k < work.backdrop.length; k++)
+        work.backdrop[k] = Math.round(work.backdrop[k] / 28) * 28
+    }
+  }
   el('infer').onclick = async () => {
     proposal(null)
     const job = work
@@ -453,20 +475,7 @@ const Scene = (() => {
     try {
       if (!job.mask) job.mask = await AnimeAI.infer(job.img, status)
       if (job !== work || !dialog.open) return
-      if (!work.backdrop) {
-        const back = document.createElement('canvas')
-        back.width = work.w
-        back.height = work.h
-        const brush = back.getContext('2d')
-        brush.filter =
-          'blur(' +
-          Math.max(1, work.w / 260) +
-          'px) saturate(55%) brightness(72%)'
-        brush.drawImage(work.img, 0, 0)
-        work.backdrop = brush.getImageData(0, 0, work.w, work.h).data
-        for (let k = 0; k < work.backdrop.length; k++)
-          work.backdrop[k] = Math.round(work.backdrop[k] / 28) * 28
-      }
+      buildBackdrop()
       el('isolate').checked = true
       el('muted').checked = false
       el('showSource').checked = false
@@ -494,6 +503,7 @@ const Scene = (() => {
     }
     if (
       active &&
+      active.mask === work.mask &&
       active.threshold === draft.threshold &&
       flags.every((k) => draft[k] === active[k]) &&
       JSON.stringify(draft.faces) === JSON.stringify(active.faces) &&
@@ -506,7 +516,7 @@ const Scene = (() => {
     canvas.width = work.w
     canvas.height = work.h
     canvas.getContext('2d').putImageData(output, 0, 0)
-    active = { ...draft, canvas, rect }
+    active = { ...draft, mask: work.mask, canvas, rect }
     if (
       !draft.isolate &&
       !draft.muted &&
@@ -514,6 +524,7 @@ const Scene = (() => {
       !draft.protect
     )
       active = null
+    if (typeof Layers !== 'undefined') Layers.reset()
     version++
     el('sceneState').textContent = !active
       ? '全景'
@@ -550,6 +561,8 @@ const Scene = (() => {
     return Math.min(W / w, H / h) * (1 - t) + Math.max(W / w, H / h) * t
   }
   function layout(source, W, H, mode, locked) {
+    if (mode === 'layers' && typeof Layers !== 'undefined' && Layers.active)
+      return Layers.layout(W, H)
     const img = active?.canvas || source
     let { width: w, height: h } = img,
       x = 0,
@@ -569,13 +582,169 @@ const Scene = (() => {
     const width = fill ? W : Math.max(1, Math.round(w * scale)),
       height = fill ? H : Math.max(1, Math.round(h * scale))
     const faces = (active?.protect ? active.faces : []).map((f) => ({
+      points: f.points,
       x: ((f.x - x) * width) / w,
       y: ((f.y - y) * height) / h,
       r: (f.r * width) / w,
     }))
     return { img, x, y, w, h, width, height, faces }
   }
+  // Mask bytes are kept separate from the source image so projects can be
+  // restored without model downloads or another round of inference.
+  function encode(bytes) {
+    if (!bytes) return null
+    const parts = []
+    for (let k = 0; k < bytes.length; k += 16384)
+      parts.push(String.fromCharCode(...bytes.subarray(k, k + 16384)))
+    return btoa(parts.join(''))
+  }
+  function serialize() {
+    const layers = Layers.serialize()
+    if (!active && !layers) return null
+    const controls = active
+      ? Object.fromEntries(flags.map((k) => [k, active[k]]))
+      : null
+    return {
+      layers,
+      w: work.w,
+      h: work.h,
+      mask: encode(active?.mask),
+      scene: active
+        ? {
+            ...controls,
+            manual: !!active.manual,
+            threshold: active.threshold,
+            faces: active.faces,
+            marks: encode(active.marks),
+          }
+        : null,
+    }
+  }
+  function validate(data, width, height) {
+    const scale = Math.min(1, 1536 / Math.max(width, height))
+    const check = (valid) => {
+      if (!valid) throw Error('场景选区数据无效')
+    }
+    check(
+      data &&
+        data.w === Math.max(1, Math.round(width * scale)) &&
+        data.h === Math.max(1, Math.round(height * scale)),
+    )
+    const bytes = (s, isMarks) => {
+      check(
+        typeof s === 'string' &&
+          s.length === Math.ceil((data.w * data.h) / 3) * 4,
+      )
+      const raw = atob(s)
+      check(
+        raw.length === data.w * data.h &&
+          (!isMarks || !/[^\x00-\x04]/.test(raw)),
+      )
+    }
+    if (data.mask !== null) bytes(data.mask, false)
+    const d = data.scene
+    if (d !== null) {
+      check(
+        d &&
+          flags.every((k) => typeof d[k] === 'boolean') &&
+          typeof d.manual === 'boolean',
+      )
+      check(
+        Number.isInteger(d.threshold) &&
+          d.threshold >= 12 &&
+          d.threshold <= 245,
+      )
+      check(!d.muted || data.mask !== null)
+      check(Array.isArray(d.faces) && d.faces.length <= 128)
+      for (const f of d.faces) {
+        check(
+          f &&
+            [f.x, f.y, f.r].every(
+              (v) => Number.isFinite(v) && Math.abs(v) <= 3072,
+            ) &&
+            f.r > 0,
+        )
+        if (f.points != null)
+          check(
+            Array.isArray(f.points) &&
+              f.points.length === 28 &&
+              f.points.every(
+                (p) =>
+                  Array.isArray(p) &&
+                  p.length === 2 &&
+                  p.every((v) => Number.isFinite(v) && Math.abs(v) <= 2),
+              ),
+          )
+      }
+      bytes(d.marks, true)
+    }
+    if (data.layers !== null) Layers.validate(data.layers)
+    check(d !== null || data.layers !== null)
+  }
+  function restore(data, input) {
+    validate(data, input.width, input.height)
+    reset()
+    prepare(input)
+    const decode = (value) =>
+      Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
+    if (data.mask) {
+      work.mask = decode(data.mask)
+      buildBackdrop()
+    }
+    if (data.scene) {
+      const d = data.scene
+      const state = {
+        ...Object.fromEntries(flags.map((k) => [k, d[k]])),
+        manual: d.manual,
+        threshold: d.threshold,
+        faces: d.faces,
+        marks: decode(d.marks),
+      }
+      const { output, rect } = composite(state)
+      if (!rect) throw Error('项目的场景选区为空')
+      const canvas = document.createElement('canvas')
+      canvas.width = data.w
+      canvas.height = data.h
+      canvas.getContext('2d').putImageData(output, 0, 0)
+      active = { ...state, mask: work.mask, rect, canvas }
+      el('sceneState').textContent = state.isolate ? '已抠图' : '已应用'
+    }
+    if (data.layers) Layers.restore(data.layers, input)
+  }
+  function layerSource(input) {
+    prepare(input)
+    const { data, img, w, h, backdrop } = work
+    const d = active
+    return {
+      data,
+      img,
+      w,
+      h,
+      backdrop,
+      d,
+      mask: d?.mask ? foreground({ ...d, isolate: true }) : null,
+    }
+  }
   return {
+    serialize,
+    validate,
+    restore,
+    layerSource,
+    layersChanged() {
+      version++
+    },
+    get currentDraft() {
+      return draft
+    },
+    get faceImage() {
+      return work?.img
+    },
+    updatePoints(faces) {
+      remember()
+      draft.faces = faces
+      el('protect').checked = true
+      preview()
+    },
     open,
     reset,
     layout,

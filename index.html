@@ -5,9 +5,12 @@
   <title>PixelKit · 图片转像素画</title>
   <meta
     name="description"
-    content="本地图片转像素画，支持动漫抠图、自定义尺寸对比、自然描边、逐格精修和透明 PNG 导出。"
+    content="本地图片转像素画，支持参考图风格、动漫抠图、图层构图、选择性描边、项目保存和透明 PNG 导出。"
   />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style-panel.css" />
+  <link rel="stylesheet" href="project.css" />
+  <link rel="stylesheet" href="layers.css" />
   <header>
     <b
       ><svg viewBox="0 0 16 16" width="36" shape-rendering="crispEdges">
@@ -18,7 +21,9 @@
   </header>
   <main>
     <h1>图片转像素画</h1>
-    <p>拖入或粘贴场景图，选择要保留的角色、物品和特效。</p>
+    <p>
+      可先导入像素画作为风格参考，再拖入原画，选择要保留的角色、物品和特效。
+    </p>
     <div class="layout">
       <section>
         <div class="bar">
@@ -27,6 +32,11 @@
             <button id="compare">对比</button><button id="before">原图</button
             ><button id="after" aria-pressed="true">像素画</button>
           </div>
+        </div>
+        <div id="looks">
+          <button id="openLooks">风格对比</button
+          ><button id="useRef">导入参考图</button
+          ><span id="lookName">原始配色</span>
         </div>
         <div id="stage"><canvas aria-label="图片预览"></canvas></div>
         <div class="bar">
@@ -101,6 +111,63 @@
           </button>
         </div>
         <small id="hint"></small>
+        <div id="stylePanel">
+          <div class="row">
+            <label for="look">像素风格</label
+            ><button id="chooseLook">预览全部</button>
+          </div>
+          <select id="look">
+            <option value="none">原始风格</option>
+            <option value="town">晴日小镇</option>
+            <option value="arcade">街机对决</option>
+            <option value="alloy">钢铁前线</option>
+            <option value="ref">参考图风格</option>
+          </select>
+          <div id="refDetails" hidden>
+            <div class="row">
+              <img id="refThumb" alt="参考图预览" /><small
+                id="refMetrics"
+              ></small>
+            </div>
+            <div id="refColors"></div>
+            <div class="row">
+              <button id="refFile">换参考图</button
+              ><button id="refMap">试用地图</button
+              ><button id="forgetRef">移除</button>
+            </div>
+            <label><input id="justColors" type="checkbox" /> 仅配色</label>
+          </div>
+          <small id="lookHelp"></small>
+          <div id="styling">
+            <div class="row">
+              <label for="lookMix">风格强度</label
+              ><input
+                type="range"
+                id="lookMix"
+                min="0"
+                max="100"
+                value="100"
+              /><output id="lookPct"></output>
+            </div>
+            <div class="row">
+              <label for="tidy">色块归并</label
+              ><input
+                type="range"
+                id="tidy"
+                min="0"
+                max="100"
+                value="65"
+              /><output id="tidyPct"></output>
+            </div>
+          </div>
+        </div>
+        <input
+          type="file"
+          hidden
+          multiple
+          id="pixelRefs"
+          accept="image/png,image/webp,image/jpeg"
+        />
         <label for="method">转换算法</label>
         <select id="method">
           <option value="smart">智能保真</option>
@@ -191,10 +258,15 @@
           <span id="faceCount"></span
         ></label>
         <button id="sam" data-action="sam">AI 点选物品 · 约 25 MB</button>
-<div id="samPanel" hidden>
-<div class="row"><button id="altMask">换选区</button><button id="acceptMask">加入物品</button><button id="subtractMask">移除</button><button id="stopMask">取消</button></div>
-</div>
-<div id="markTools" class="row">
+        <div id="samPanel" hidden>
+          <div class="row">
+            <button id="altMask">换选区</button
+            ><button id="acceptMask">加入物品</button
+            ><button id="subtractMask">移除</button
+            ><button id="stopMask">取消</button>
+          </div>
+        </div>
+        <div id="markTools" class="row">
           <button data-action="add">补回</button
           ><button data-action="remove">擦除</button
           ><button data-action="object">物品</button
@@ -216,6 +288,21 @@
         <button id="applyScene" class="primary">应用选区</button>
       </div>
     </div>
+  </dialog>
+  <dialog id="stylesDialog">
+    <div class="bar">
+      <strong>风格对比</strong><button id="closeLooks">关闭</button>
+    </div>
+    <p id="styleInfo"></p>
+    <div class="row referenceMenu">
+      <button id="galleryFile">导入参考图</button
+      ><button id="mapExample">试用战斗地图</button
+      ><img hidden id="galleryThumb" alt="第一张参考图" /><small
+        id="galleryStats"
+      ></small>
+    </div>
+    <div id="lookCards"></div>
+    <p id="refError" role="status"></p>
   </dialog>
   <dialog id="paint">
     <div class="bar">
@@ -293,6 +380,11 @@
   <script src="models.js"></script>
   <script src="ai.js"></script>
   <script src="scene.js"></script>
+  <script src="style-lab.js"></script>
+  <script src="style-panel.js"></script>
   <script src="app.js"></script>
   <script src="crop.js"></script>
+  <script src="layers.js"></script>
+  <script src="landmark.js"></script>
+  <script src="project.js"></script>
 </html>

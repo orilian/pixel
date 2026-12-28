@@ -22,7 +22,9 @@ const Paint = (() => {
     original = target.getImageData(0, 0, output.width, output.height)
     colors = palette.map(hex)
     el('edited').hidden = !edits.has(key)
-    if (edits.has(key)) target.putImageData(edits.get(key), 0, 0)
+    const frame = edits.get(key)
+    if (frame && frame.width === output.width && frame.height === output.height)
+      target.putImageData(frame, 0, 0)
   }
   function reset() {
     dialog.close()
@@ -253,5 +255,28 @@ const Paint = (() => {
       window.confirm('切换图片会清空当前图片的精修记录。已导出需要的版本吗？')
     )
   }
-  return { attach, reset, allowReplace }
+  // Only this applied scene is reproducible after opening the project.
+  // Scene revisions are local to a browser session, so store the key suffix.
+  function saveEdits() {
+    const copies = []
+    for (const [id, frame] of edits) {
+      const [, revision, ...options] = JSON.parse(id)
+      if (revision === Scene.version)
+        copies.push({ options, frame, active: id === key })
+    }
+    return copies
+  }
+  function restoreEdits(copies) {
+    edits.clear()
+    const [crop, revision] = JSON.parse(key)
+    for (const { options, frame, active } of copies) {
+      const id = active ? key : JSON.stringify([crop, revision, ...options])
+      edits.set(id, frame)
+    }
+    const restored = edits.get(key)
+    if (restored) output.getContext('2d').putImageData(restored, 0, 0)
+    el('edited').hidden = !restored
+    onApply()
+  }
+  return { attach, reset, allowReplace, saveEdits, restoreEdits }
 })()

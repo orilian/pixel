@@ -79,12 +79,43 @@ function detectAnimeFaces(image) {
     .sort((a, b) => b.count * b.r - a.count * a.r)
     .slice(0, 8)
 }
+// Local face coordinates survive layer translation and uniform rescaling.
+// HRNet groups 5..10 are brows, 11..22 eyes, 23 nose and 24..27 mouth.
+function featureBoxes(f) {
+  if (!f.points) return null
+  return [
+    [5, 8],
+    [8, 11],
+    [11, 17],
+    [17, 23],
+    [23, 24],
+    [24, 28],
+  ].map(([start, end]) => {
+    const part = f.points.slice(start, end)
+    const xs = part.map((p) => p[0]),
+      ys = part.map((p) => p[1])
+    const x1 = Math.min(...xs),
+      x2 = Math.max(...xs),
+      y1 = Math.min(...ys),
+      y2 = Math.max(...ys)
+    const pad = Math.max(start < 11 ? 0.045 : 0.07, 0.6 / f.r)
+    return {
+      x: (x1 + x2) / 2,
+      y: (y1 + y2) / 2,
+      rx: (x2 - x1) / 2 + pad,
+      ry: (y2 - y1) / 2 + pad,
+    }
+  })
+}
 // Place scarce contrast on the actual sampled features inside the face box.
 // Dark strokes and highlights get protection from cleanup and local merging.
 function faceDetails(plan, samples, n, faces) {
   const { w, h, rgb, keep } = plan
   plan.accent = null
+  plan.features = new Uint8Array(w * h)
+  plan.eyeLights = new Uint8Array(w * h)
   for (const f of faces) {
+    const boxes = featureBoxes(f)
     for (
       let y = Math.max(0, Math.floor(f.y - f.r));
       y < Math.min(h, f.y + f.r);
@@ -97,14 +128,21 @@ function faceDetails(plan, samples, n, faces) {
       ) {
         const dx = (x + 0.5 - f.x) / f.r,
           dy = (y + 0.5 - f.y) / f.r
-        if (dx ** 2 + dy ** 2 > 1) continue
+        if (!boxes && dx ** 2 + dy ** 2 > 1) continue
         const eye =
           Math.abs(dx) > 0.08 && Math.abs(dx) < 0.84 && dy > -0.52 && dy < 0.18
         const mouth = Math.abs(dx) < 0.43 && dy > 0.18 && dy < 0.8
-        if (!eye && !mouth) continue
+        const feature = boxes?.findIndex(
+          (b) => Math.abs(dx - b.x) <= b.rx && Math.abs(dy - b.y) <= b.ry,
+        )
+        if (boxes ? feature < 0 : !eye && !mouth) continue
         const i = y * w + x,
           k = 4 * i
         if (rgb[k + 3] < 90) continue
+        if (boxes) {
+          keep[i] = 1
+          plan.features[i] = 1
+        }
         let min = 256,
           max = -1,
           lo,
@@ -128,7 +166,7 @@ function faceDetails(plan, samples, n, faces) {
               hi = j
             }
           }
-        if (max - min < 44) continue
+        if (max - min < (boxes ? 30 : 44)) continue
         const avg = total / count
         const target = avg - min > 1.25 * (max - avg) || avg < 98 ? lo : hi
         const mix = Math.min(0.52, (max - min) / 380)
@@ -136,30 +174,74 @@ function faceDetails(plan, samples, n, faces) {
           rgb[k + c] += mix * (samples[target + c] - rgb[k + c])
         keep[i] = 1
       }
-    if (n > 1 && f.r >= 5) eyeAccents(plan, samples, n, f)
+    if (n > 1 && f.r >= 5) eyeAccents(plan, samples, n, f, boxes)
+    if (boxes && f.r >= 4) separateEyes(plan, f, boxes)
+  }
+}
+// At sprite scale an eye can be only two cells wide. Separate the
+// brightest and darkest existing samples when they actually differ.
+function separateEyes(plan, f, boxes) {
+  const { rgb, w, h } = plan
+  for (const box of boxes.slice(2, 4)) {
+    const cx = f.x + box.x * f.r,
+      cy = f.y + box.y * f.r
+    const r = Math.max(0.9, box.rx * f.r - 0.35),
+      s = Math.max(0.9, box.ry * f.r - 0.25)
+    let light = -1,
+      shade = -1,
+      hi = -1,
+      lo = 256
+    for (
+      let y = Math.max(0, Math.ceil(cy - s - 0.5));
+      y <= Math.min(h - 1, cy + s - 0.5);
+      y++
+    )
+      for (
+        let x = Math.max(0, Math.ceil(cx - r - 0.5));
+        x <= Math.min(w - 1, cx + r - 0.5);
+        x++
+      ) {
+        const i = y * w + x,
+          k = i * 4
+        if (rgb[k + 3] < 140) continue
+        const l = 0.3 * rgb[k] + 0.6 * rgb[k + 1] + 0.1 * rgb[k + 2]
+        if (l > hi) {
+          hi = l
+          light = i
+        }
+        if (l < lo) {
+          lo = l
+          shade = i
+        }
+      }
+    if (hi - lo < 35 || lo > 125 || hi < 95) continue
+    plan.eyeLights[light] = 1
+    plan.eyeLights[shade] = 2
   }
 }
 // Look for two chromatic patches at similar heights, each next to a
 // dark line. A failed match leaves the original colors untouched.
-function eyeAccents(plan, src, n, f) {
+function eyeAccents(plan, src, n, f, boxes) {
   const { w, h, rgb, keep } = plan,
     sw = w * n,
     sh = h * n
   const eyes = []
   for (const side of [-1, 1]) {
+    const box = boxes?.[side < 0 ? 2 : 3]
+    const cx = box?.x ?? side * 0.36,
+      cy = box?.y ?? -0.14,
+      rx = box?.rx ?? 0.2,
+      ry = box?.ry ?? 0.24
     let best = null
     const radius = Math.max(1, Math.round(f.r * n * 0.09))
     for (
-      let y = Math.max(radius, Math.floor((f.y - 0.38 * f.r) * n));
-      y < Math.min(sh - radius, (f.y + 0.1 * f.r) * n);
+      let y = Math.max(radius, Math.floor((f.y + (cy - ry) * f.r) * n));
+      y < Math.min(sh - radius, (f.y + (cy + ry) * f.r) * n);
       y++
     ) {
       for (
-        let x = Math.max(
-          radius,
-          Math.floor((f.x + side * 0.36 * f.r - 0.2 * f.r) * n),
-        );
-        x < Math.min(sw - radius, (f.x + side * 0.36 * f.r + 0.2 * f.r) * n);
+        let x = Math.max(radius, Math.floor((f.x + (cx - rx) * f.r) * n));
+        x < Math.min(sw - radius, (f.x + (cx + rx) * f.r) * n);
         x++
       ) {
         const k = (y * sw + x) * 4
@@ -175,7 +257,7 @@ function eyeAccents(plan, src, n, f) {
           low = Math.min(low, src[k - j * sw * 4 + 1])
         if (low > 85) continue
         const score =
-          chroma - 0.28 * low - 60 * Math.abs((x / n - f.x) / f.r - side * 0.36)
+          chroma - 0.28 * low - 60 * Math.abs((x / n - f.x) / f.r - cx)
         if (!best || score > best.score)
           best = { x, y, score, color: [r, g, b] }
       }

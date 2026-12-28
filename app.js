@@ -144,7 +144,7 @@ const sampler = scratch.getContext('2d', { willReadFrequently: true })
 let cache
 function sample(w, h, n, layout) {
   const { img, x, y, w: sw, h: sh } = layout
-  const id = [Scene.version, x, y, sw, sh].join(',')
+  const id = [Scene.version, $('frame').value, x, y, sw, sh].join(',')
   if (
     cache?.image === selection &&
     cache.id === id &&
@@ -165,7 +165,16 @@ const fixedPalette = (mode) =>
   (palettes[mode] || []).map((hex) =>
     hex.match(/../g).map((n) => parseInt(n, 16)),
   )
-function render(W, H, method, outline, locked = $('lock').checked) {
+function render(
+  W,
+  H,
+  method,
+  outline,
+  locked = $('lock').checked,
+  look = PixelStyle.current,
+  gallery = false,
+) {
+  const profile = StyleLab.profile(look)
   const layout = Scene.layout(selection, W, H, $('frame').value, locked)
   const { width: w, height: h } = layout
   const fit = Math.min(w / layout.w, h / layout.h)
@@ -199,9 +208,14 @@ function render(W, H, method, outline, locked = $('lock').checked) {
           method === 'detail' ? +$('strength').value / 100 : 0,
         )
   }
-  const mode = $('palette').value,
+  if (profile) StyleLab.grade(rgba, w, h, profile, look, plan, stroke?.ink)
+  const selected = $('palette').value
+  const mode =
+      gallery && profile && !['auto', '16', '8'].includes(selected)
+        ? 'auto'
+        : selected,
     limit = mode === 'auto' ? 24 : Number(mode)
-  const colors = limit
+  let colors = limit
     ? (classic ? extract : perceptualPalette)(rgba, limit)
     : fixedPalette(mode)
   if (plan?.accent && limit >= 16) {
@@ -223,11 +237,22 @@ function render(W, H, method, outline, locked = $('lock').checked) {
       colors.push(plan.accent)
     }
   }
-  quantize(rgba, w, colors, $('dither').checked, !classic)
-  if (smart && colors.length && !$('dither').checked)
-    Smart.clean(rgba, plan, stroke.ink)
-  if ($('simplify').checked && !$('dither').checked)
+  if (profile && limit) colors = StyleLab.palette(profile, look, colors, limit)
+  const dither = $('dither').checked && !(gallery && profile)
+  quantize(rgba, w, colors, dither, !classic)
+  if (smart && colors.length && !dither) Smart.clean(rgba, plan, stroke.ink)
+  if ($('simplify').checked && !dither)
     flattenColors(rgba, w, h, plan, stroke?.ink)
+  if (profile && !look.paletteOnly && !dither)
+    StyleLab.cluster(
+      rgba,
+      w,
+      h,
+      colors,
+      plan,
+      stroke?.ink,
+      (look.clean * look.weight * profile.merge) / 10000,
+    )
   const target = document.createElement('canvas')
   target.width = W
   target.height = H
@@ -255,6 +280,7 @@ function convert() {
   const key = JSON.stringify([
     region,
     Scene.version,
+    PixelStyle.key(),
     $('frame').value === 'focus' && $('coverage').value,
     $('frame').value,
     $('frame').value === 'focus' && $('shift').value,
@@ -271,15 +297,17 @@ function convert() {
   Paint.attach(key, pixels, colors, () => preview(false))
   $('coverageRow').hidden = $('offsetRow').hidden = $('frame').value !== 'focus'
   $('hint').textContent =
-    $('frame').value === 'focus'
-      ? $('coverage').value === '0'
-        ? '完整保留画面，空白区域透明。'
-        : '等比取景，画布外的内容会被裁掉。'
-      : $('frame').value === 'fit'
-        ? '按选区边界等比缩放，保留透明边距。'
-        : padded
-          ? '等比居中，空白区域透明。可按输出比例裁剪。'
-          : ''
+    $('frame').value === 'layers'
+      ? '图层构图已启用，可在图层面板调整位置。'
+      : $('frame').value === 'focus'
+        ? $('coverage').value === '0'
+          ? '完整保留画面，空白区域透明。'
+          : '等比取景，画布外的内容会被裁掉。'
+        : $('frame').value === 'fit'
+          ? '按选区边界等比缩放，保留透明边距。'
+          : padded
+            ? '等比居中，空白区域透明。可按输出比例裁剪。'
+            : ''
   $('smartControls').hidden = method !== 'smart'
   $('edgeNote').textContent =
     {
@@ -438,7 +466,7 @@ function preview(showOriginal) {
   }
 }
 async function loadImage(file) {
-  if (!file || $('paint').open || $('separate').open) return
+  if (!file || document.querySelector('dialog[open]')) return
   if (!Paint.allowReplace()) return
   const id = ++version
   const alert = document.querySelector('[role=alert]')
@@ -565,6 +593,7 @@ $('battleDemo').onclick = async () => {
   }
 }
 $('reset').onclick = () => {
+  PixelStyle.reset()
   Scene.reset()
   $('coverage').value = 100
   $('frame').value = 'contain'

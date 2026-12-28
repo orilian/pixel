@@ -89,7 +89,14 @@ const AnimeAI = (() => {
       }
       document.head.append(element)
     })
-  async function assets(status, sam) {
+  // Local pack scripts share one temporary window.pixelPart buffer.
+  let pending = Promise.resolve()
+  function assets(...args) {
+    const job = pending.then(() => readAssets(...args))
+    pending = job.catch(() => {})
+    return job
+  }
+  async function readAssets(status, sam, runtimeOnly = false) {
     const buffers = []
     if (location.protocol === 'file:') {
       try {
@@ -100,6 +107,7 @@ const AnimeAI = (() => {
     }
     let loaded = 0
     for (const [index, [url, digest]] of Object.values(aiFiles).entries()) {
+      if (runtimeOnly && index >= 3) break
       if (sam ? index === 3 : index > 3) continue
       let bytes
       if (window.pixelPack) {
@@ -237,5 +245,5 @@ const AnimeAI = (() => {
     const raw = dest.getImageData(0, 0, img.width, img.height).data
     return Uint8Array.from({ length: raw.length / 4 }, (_, i) => raw[i * 4])
   }
-  return { infer, release }
+  return { infer, release, runtime: (status) => assets(status, false, true) }
 })()
