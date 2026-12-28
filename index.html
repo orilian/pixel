@@ -3,23 +3,41 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22%23b4a5ff%22%20d%3D%22M1%202h3v2h8V2h3v11h-2v2H3v-2H1z%22/%3E%3Cpath%20fill%3D%22%23141321%22%20d%3D%22M4%207h2v3H4zm6%200h2v3h-2zM7%2011h2v1H7z%22/%3E%3C/svg%3E" />
-  <title>PixelKit · 图片转像素画</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23c5b6ff%22%20d%3D%22M6%202h11v3h-2v5h2v3h2v3h2v5h-2v2H4v-2H2v-5h2v-3h2v-3h2V5H6z%22/%3E%3Cpath%20fill%3D%22%2329223e%22%20d%3D%22M10%205h3v6h2v3H8v-3h2z%22/%3E%3Cpath%20fill%3D%22%238563db%22%20d%3D%22M7%2013h4v2h6v2h2v4H4v-4h2v-2h1z%22/%3E%3Cpath%20fill%3D%22%23ffdf85%22%20d%3D%22M19%201h2v2h2v2h-2v2h-2V5h-2V3h2zM7%2017h3v2H7zM1%208h3v3H1z%22/%3E%3C/svg%3E"
+  />
+  <title>像素炼金 · 图片转像素画</title>
   <meta
     name="description"
-    content="本地图片转像素画，支持参考图风格、动漫抠图、图层构图、选择性描边、项目保存和透明 PNG 导出。"
+    content="本地图片转像素画，支持参考图风格、动漫抠图、图层构图、选择性描边、拼豆图纸、用量清单和透明 PNG 导出。"
   />
   <link rel="stylesheet" href="src/styles/style.css" />
   <link rel="stylesheet" href="src/styles/style-panel.css" />
   <link rel="stylesheet" href="src/styles/project.css" />
   <link rel="stylesheet" href="src/styles/layers.css" />
   <link rel="stylesheet" href="src/styles/workspace.css" />
+  <link rel="stylesheet" href="src/styles/beads.css" />
   <header>
     <b
-      ><svg viewBox="0 0 16 16" width="36" shape-rendering="crispEdges">
-        <path fill="#b4a5ff" d="M1 2h3v2h8V2h3v11h-2v2H3v-2H1z" />
-        <path fill="#141321" d="M4 7h2v3H4zm6 0h2v3h-2zM7 11h2v1H7z" /></svg
-      >PixelKit</b
+      ><svg
+        width="32"
+        aria-hidden="true"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        shape-rendering="crispEdges"
+      >
+        <path
+          fill="#c5b6ff"
+          d="M6 2h11v3h-2v5h2v3h2v3h2v5h-2v2H4v-2H2v-5h2v-3h2v-3h2V5H6z"
+        />
+        <path fill="#29223e" d="M10 5h3v6h2v3H8v-3h2z" />
+        <path fill="#8563db" d="M7 13h4v2h6v2h2v4H4v-4h2v-2h1z" />
+        <path
+          fill="#ffdf85"
+          d="M19 1h2v2h2v2h-2v2h-2V5h-2V3h2zM7 17h3v2H7zM1 8h3v3H1z"
+        /></svg
+      >像素炼金</b
     >
     <h1>图片转像素画</h1>
     <span title="图片在此设备处理，不会上传">本地处理</span>
@@ -243,13 +261,22 @@
             ><label><input id="simplify" type="checkbox" /> 合并近色</label>
           </div>
           <select id="palette">
-            <option value="auto">自动提取 · 24 色</option>
-            <option value="16">自动提取 · 16 色</option>
-            <option value="8">自动提取 · 8 色</option>
-            <option value="full">保留原色</option>
-            <option value="dusk">落日紫 · 8 色</option>
-            <option value="game">复古绿 · 4 色</option>
-            <option value="mono">黑白灰 · 5 色</option>
+            <optgroup label="从图片提取">
+              <option value="auto">自动提取 · 24 色</option>
+              <option value="64">自动提取 · 64 色</option>
+              <option value="48">自动提取 · 48 色</option>
+              <option value="32">自动提取 · 32 色</option>
+              <option value="16">自动提取 · 16 色</option>
+              <option value="12">自动提取 · 12 色</option>
+              <option value="8">自动提取 · 8 色</option>
+              <option value="4">自动提取 · 4 色</option>
+              <option value="full">保留原色</option>
+            </optgroup>
+            <optgroup label="固定色板" id="fixedPalettes">
+              <option value="dusk">落日紫 · 8 色</option>
+              <option value="game">复古绿 · 4 色</option>
+              <option value="mono">黑白灰 · 5 色</option>
+            </optgroup>
           </select>
           <div id="colors"></div>
           <label><input type="checkbox" id="dither" /> 抖动混色</label>
@@ -262,13 +289,91 @@
             <option value="8">8×</option>
             <option value="16">16×</option>
           </select>
-          <button class="primary" id="save">导出 PNG</button>
+          <div class="exportActions">
+            <button class="primary" id="save">导出 PNG</button
+            ><button id="beads" title="生成图纸、分页 PDF 和用量清单">
+              拼豆图纸
+            </button>
+          </div>
         </div>
       </aside>
     </div>
     <p role="alert"></p>
   </main>
 
+  <dialog id="beadDialog" aria-labelledby="beadTitle">
+    <div class="bar">
+      <strong id="beadTitle">拼豆图纸</strong
+      ><button id="closeBeads">关闭</button>
+    </div>
+    <div class="beadLayout">
+      <div>
+        <div class="sheetFrame">
+          <canvas id="beadCanvas" aria-label="当前底板图纸"></canvas>
+        </div>
+        <div class="sheetNav">
+          <button id="sheetPrev" aria-label="上一板">←</button
+          ><select id="sheetIndex" aria-label="选择底板"></select
+          ><button id="sheetNext" aria-label="下一板">→</button
+          ><button id="sheetZoom">放大</button>
+        </div>
+      </div>
+      <div class="sheetTools">
+        <div id="beadSummary"></div>
+        <label
+          >底板格数
+          <select id="boardSize">
+            <option>29</option>
+            <option selected>32</option>
+            <option>50</option>
+            <option>58</option>
+          </select></label
+        >
+        <label
+          >豆子直径
+          <select id="beadSize">
+            <option value="5">5 mm</option>
+            <option value="2.6">2.6 mm</option>
+            <option value="3">3 mm</option>
+          </select></label
+        >
+        <label
+          >图纸配色
+          <select id="beadMode">
+            <option value="source">沿用成图</option>
+            <option value="bead">通用拼豆 · 48 色</option>
+            <option value="own">我的色卡</option>
+          </select></label
+        >
+        <div hidden id="ownPanel">
+          <small>每行一个色号和六位 HEX，最多 64 色。仅用于本次图纸。</small
+          ><textarea
+            id="ownColors"
+            rows="4"
+            maxlength="1800"
+            spellcheck="false"
+            aria-label="我的色卡"
+            placeholder="A01 #FFF8DE&#10;B02 #E07B36"
+          ></textarea>
+        </div>
+        <div class="sheetChecks">
+          <label><input type="checkbox" id="beadMirror" /> 左右镜像</label
+          ><label
+            ><input type="checkbox" id="beadIds" checked /> 格内编号</label
+          >
+        </div>
+        <small id="sheetHint"></small>
+        <strong>全图用量</strong>
+        <div id="beadList"></div>
+        <div id="beadStatus" role="status"></div>
+        <div class="sheetActions">
+          <button id="sheetPng">整图 PNG</button
+          ><button id="sheetCsv">清单 CSV</button
+          ><button id="sheetPdf" class="primary">导出分页 PDF</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="bar">
       <strong id="guideTitle">使用与隐私</strong
@@ -299,9 +404,14 @@
         导出实际尺寸的 PNG。预览底色与网格不会导出。
       </li>
     </ol>
+    <h2>制作拼豆图纸</h2>
+    <p>
+      一格对应一颗豆。用「拼豆图纸」选择底板，按格内编号和用量清单备料。透明度超过一半的格子留空。通用色板为近似配色，实际色号请用「我的色卡」指定。整图
+      PNG 和分页 PDF 均为对照图，打印比例不等于实物尺寸。
+    </p>
     <h2>哪些内容留在本机？</h2>
     <p>
-      原画、参考图、选区与成图都在浏览器内处理。PixelKit
+      原画、参考图、选区与成图都在浏览器内处理。像素炼金
       不上传这些内容，不接入统计或广告。关闭或刷新前请保存。
     </p>
     <p class="caution">
@@ -470,10 +580,14 @@
   <script src="src/editor/scene.js"></script>
   <script src="src/core/style-lab.js"></script>
   <script src="src/ui/style-panel.js"></script>
+  <script src="src/core/palettes.js"></script>
   <script src="src/app.js"></script>
   <script src="src/editor/crop.js"></script>
   <script src="src/editor/layers.js"></script>
   <script src="src/ai/landmark.js"></script>
   <script src="src/editor/project.js"></script>
   <script src="src/ui/workspace.js"></script>
+  <script src="src/core/bead-chart.js"></script>
+  <script src="src/editor/bead-sheets.js"></script>
+  <script src="src/editor/beads.js"></script>
 </html>

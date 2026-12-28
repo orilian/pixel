@@ -37,7 +37,8 @@ if len(manifest) != len(models):
     raise ValueError("Run setup_ai.py first")
 with ZipFile(archive.with_suffix(".tmp"), "w", ZIP_DEFLATED, compresslevel=2) as z:
     z.writestr("PixelKit/index.html", html)
-    z.writestr("PixelKit/README.txt", """请完整解压文件夹，再用桌面 Chrome 或 Edge 打开 index.html。
+    z.writestr("PixelKit/README.txt", """像素炼金 · 离线版
+请完整解压文件夹，再用桌面 Chrome 或 Edge 打开 index.html。
 请保留同目录下的所有文件，包括 ai-pack。无需安装、登录或联网。
 如需保存进度请选择保存项目。项目包含原图，分享成图请只发送 PNG。
 
