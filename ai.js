@@ -104,7 +104,18 @@ const AnimeAI = (() => {
     let next = 0,
       received = 0
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 300000)
+    // Reset on every received packet. Even on slow links a progressing
+    // download must not time out just because the model is large.
+    let timer,
+      stalled = false
+    function heartbeat() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        stalled = true
+        controller.abort()
+      }, 90000)
+    }
+    heartbeat()
     async function load() {
       while (next < paths.length) {
         const i = next++
@@ -116,17 +127,30 @@ const AnimeAI = (() => {
           signal: controller.signal,
         })
         if (!response.ok) throw Error('读取模型失败 ' + response.status)
-        const part = new Uint8Array(await response.arrayBuffer())
-        if (part.length !== Math.min(block, size - i * block))
-          throw Error('模型分片不完整')
-        result.set(part, i * block)
-        received += part.length
-        progress(received)
+        const reader = response.body.getReader()
+        const start = i * block,
+          limit = Math.min(block, size - start)
+        let offset = 0
+        while (true) {
+          const { value, done } = await reader.read()
+          if (done) break
+          if (offset + value.length > limit) throw Error('模型分片大小异常')
+          result.set(value, start + offset)
+          offset += value.length
+          received += value.length
+          heartbeat()
+          if (offset === limit || received % 262144 < value.length)
+            progress(received)
+        }
+        if (offset !== limit) throw Error('模型分片不完整')
       }
     }
     try {
       await Promise.all(Array.from({ length: Math.min(4, paths.length) }, load))
       return result
+    } catch (err) {
+      if (stalled) throw Error('下载长时间没有进度，请检查网络后重试。')
+      throw err
     } finally {
       clearTimeout(timer)
       controller.abort()
@@ -168,6 +192,7 @@ const AnimeAI = (() => {
           )
         }
       } else if (Array.isArray(url)) {
+        if (!loaded) status('正在连接本站，准备读取模型…')
         bytes = await loadChunks(url, size, (count) =>
           status(
             '正在读取本站模型 ' +
