@@ -12,7 +12,7 @@ Turn portraits, characters, items and landscapes into pixel art at a size you ch
 Make your first sprite
 ------------------------------------------------------------
 
-The editor currently uses Simplified Chinese. Follow the four numbered controls in the screenshot. To start with the swordsman shown here, expand the examples menu below the canvas on the left and choose the first sample.
+Click **English** below the canvas to switch languages. The editor remembers your choice in this browser. Follow the four numbered controls in the screenshot. To start with the swordsman shown here, expand the examples menu below the canvas on the left and choose the first sample.
 
 .. image:: docs/guide/start.png
    :alt: Four numbered controls for importing an image, setting its aspect ratio, comparing styles and exporting a PNG.
@@ -23,6 +23,8 @@ The editor currently uses Simplified Chinese. Follow the four numbered controls 
 4. **Export a PNG.** Choose 1× for the original 128 × 96 pixels, or 4×, 8× or 16× for a larger image. The longest exported edge is capped at 4,096 pixels.
 
 Each canvas dimension can range from 1 to 512 pixels. Keep the source aspect ratio, choose 1:1, 4:3, 3:2, 16:9 or a portrait equivalent, or set the width and height independently.
+
+Use the arrows in Settings to undo or redo changes, including applied touch-ups. Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z also work in the retouch and selection panels. Applying a crop, selection or layer layout starts a new settings history. Save a project before leaving. A PNG export does not save editable changes. Use Feedback to preview and copy optional diagnostics for a public GitHub issue.
 
 Choose colors and make a fuse bead pattern
 ------------------------------------------------------------

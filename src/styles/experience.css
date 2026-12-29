@@ -1,0 +1,160 @@
+#feedback,
+#workProgress {
+  width: min(430px, 94vw);
+  padding: 20px;
+  color: #29263d;
+}
+#feedback p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+#feedback textarea {
+  width: 100%;
+  resize: vertical;
+  font: 13px/1.5 monospace;
+  padding: 8px;
+  color: #2b2441;
+  background: #f3f1fc;
+  border-radius: 8px;
+  border: 1px solid #dad5ef;
+}
+#feedback .row {
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+#feedback a {
+  color: #5438ac;
+}
+#workProgress progress {
+  display: block;
+  width: 100%;
+  accent-color: #7551eb;
+  margin: 16px 0;
+}
+#workProgress button,
+#feedback button {
+  background: #ece8ff;
+  color: #523ca3;
+}
+.utility {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.utility :is(#feedbackOpen, #language) {
+  font: inherit;
+  padding: 3px;
+  color: inherit;
+  background: transparent;
+}
+#language {
+  color: #c6b7ff !important;
+}
+#unsaved {
+  font-size: 11px;
+  color: #ffd881;
+}
+.history {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.history button,
+.settings button.singleReset {
+  font: 20px/1 sans-serif;
+  border: 1px solid #434353;
+  border-radius: 7px;
+  color: #d9d5f7;
+  padding: 4px 7px;
+}
+.history button:disabled {
+  opacity: 0.4;
+}
+.settings button.singleReset {
+  font-size: 15px;
+  margin-left: 6px;
+  padding: 3px 6px;
+}
+.settings .singleReset:disabled {
+  opacity: 0.4;
+}
+.utility :is(#feedbackOpen, #language):hover {
+  background: #373947;
+}
+#feedback textarea {
+  box-sizing: border-box;
+}
+html:lang(en) :is(.bar, .row, .tabs) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+html:lang(en) #beadDialog .bar {
+  flex-wrap: nowrap;
+}
+html:lang(en) #looks button {
+  padding-inline: 6px;
+}
+html:lang(en) #looks .withIcon:before {
+  display: none;
+}
+html:lang(en) #guide {
+  overflow-wrap: anywhere;
+}
+html:lang(en) #beadList > div {
+  font-size: 12px;
+}
+@media (max-width: 820px) {
+  .utility {
+    justify-content: center;
+    column-gap: 10px;
+  }
+  .utility :is(button, a, summary) {
+    min-height: 28px;
+    line-height: 28px;
+  }
+  html:lang(en) header #projectActions button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  html:lang(en) header b {
+    font-size: 15px;
+    white-space: normal;
+    line-height: 1;
+  }
+  html:lang(en) header b svg {
+    display: none;
+  }
+  html:lang(en) header {
+    gap: 5px;
+  }
+  html:lang(en) #stage + .bar {
+    height: auto;
+    min-height: 36px;
+  }
+  html:lang(en) #stage {
+    min-height: 145px;
+  }
+  html:lang(en) :is(#looks, .tabs) button {
+    font-size: 12px;
+  }
+  .history button,
+  .settings button.singleReset {
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+@media (max-width: 580px) {
+  html:lang(en) header #projectActions button {
+    max-width: 52px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+  html:lang(en) #name {
+    max-width: 25vw;
+  }
+  html:lang(en) #stage {
+    min-height: 132px;
+  }
+  html:lang(en) section {
+    position: relative;
+  }
+}

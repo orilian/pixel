@@ -250,7 +250,7 @@ const PixelStyle = (() => {
   function stateFor(style, paletteOnly = false) {
     return { ...current, style, paletteOnly }
   }
-  function show(preview = current) {
+  async function show(preview = current) {
     const ref = preview.reference
     const thumb = el('galleryThumb')
     thumb.hidden = !ref
@@ -282,47 +282,55 @@ const PixelStyle = (() => {
         { ...preview, paletteOnly: true, style: 'ref' },
         { ...preview, paletteOnly: false, style: 'ref' },
       )
-    const nodes = options.map((s) => {
-      const button = document.createElement('button')
-      const img = new Image()
-      const { target } = render(
-        W,
-        H,
-        el('method').value,
-        el('outline').value,
-        el('ratio').value === 'original',
-        s,
-        true,
-      )
-      img.src = target.toDataURL()
-      img.alt = name(s)
-      const title = document.createElement('b')
-      title.textContent = name(s)
-      const sub = document.createElement('small')
-      sub.textContent =
-        StyleLab.styles[s.style]?.info ||
-        (s.style === 'none'
-          ? '不应用风格处理'
-          : s.paletteOnly
-            ? '只使用提取的颜色'
-            : '参考色、明暗、边线与色块')
-      button.setAttribute(
-        'aria-pressed',
-        current.style === s.style &&
-          current.paletteOnly === s.paletteOnly &&
-          current.reference === s.reference,
-      )
-      button.append(img, title, sub)
-      button.onclick = () => {
-        gallery.close()
-        apply({
-          ...s,
-          reference: preview.reference,
-          thumbnail: preview.thumbnail,
-        })
+    const nodes = []
+    const job =
+      W * H >= 16384 ? Work.start('正在生成预览', options.length) : null
+    try {
+      for (const s of options) {
+        if (job && !(await job.next(nodes.length))) return
+        const button = document.createElement('button')
+        const img = new Image()
+        const { target } = render(
+          W,
+          H,
+          el('method').value,
+          el('outline').value,
+          el('ratio').value === 'original',
+          s,
+          true,
+        )
+        img.src = target.toDataURL()
+        img.alt = name(s)
+        const title = document.createElement('b')
+        title.textContent = name(s)
+        const sub = document.createElement('small')
+        sub.textContent =
+          StyleLab.styles[s.style]?.info ||
+          (s.style === 'none'
+            ? '不应用风格处理'
+            : s.paletteOnly
+              ? '只使用提取的颜色'
+              : '参考色、明暗、边线与色块')
+        button.setAttribute(
+          'aria-pressed',
+          current.style === s.style &&
+            current.paletteOnly === s.paletteOnly &&
+            current.reference === s.reference,
+        )
+        button.append(img, title, sub)
+        button.onclick = () => {
+          gallery.close()
+          apply({
+            ...s,
+            reference: preview.reference,
+            thumbnail: preview.thumbnail,
+          })
+        }
+        nodes.push(button)
       }
-      return button
-    })
+    } finally {
+      job?.close()
+    }
     results.replaceChildren(...nodes)
     if (!gallery.open) gallery.showModal()
   }

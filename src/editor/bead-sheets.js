@@ -18,7 +18,7 @@ const BeadSheets = (() => {
     c.textAlign = align
     c.textBaseline = 'middle'
     c.font = weight + ' ' + size + 'px ' + font
-    c.fillText(str, x, y, max)
+    c.fillText(Language.text(str), x, y, max)
   }
   function contrast(hex) {
     const rgb = hex.match(/../g).map((v) => parseInt(v, 16))
@@ -179,7 +179,14 @@ const BeadSheets = (() => {
       c.strokeRect(x, y - 11, 22, 22)
       text(c, id, x + 33, y, 21, 'left', ink, 700)
       text(c, code || '#' + hex, x + 72, y, 20, 'left', ink, 500, 129)
-      text(c, count + ' 颗', x + width - 22, y, 20, 'right')
+      text(
+        c,
+        Language.en ? count : count + ' 颗',
+        x + width - 22,
+        y,
+        20,
+        'right',
+      )
     })
   }
   function encode(canvas, type = 'image/png') {

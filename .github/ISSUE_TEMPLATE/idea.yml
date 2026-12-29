@@ -1,0 +1,16 @@
+name: 功能建议 / Feature request
+description: 介绍使用场景。Describe your use case.
+body:
+  - type: markdown
+    attributes:
+      value: 内容公开。请勿提交私人素材或项目文件。This is public. Omit private files and artwork.
+  - type: textarea
+    id: details
+    attributes:
+      label: 你想完成什么？ / What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 目前的困难 / Current limitations

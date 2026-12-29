@@ -160,7 +160,7 @@
             )
           : kind === 'png'
             ? await BeadSheets.png(chart, opt)
-            : new Blob([BeadChart.csv(chart)], {
+            : new Blob([BeadChart.csv(chart, Language.en)], {
                 type: 'text/csv;charset=utf-8',
               })
       const a = document.createElement('a')
@@ -175,6 +175,7 @@
         (chart.mirror ? '-镜像' : '') +
         '.' +
         kind
+      a.download = Language.text(a.download).replace(/ /g, '')
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 30000)
       status('')

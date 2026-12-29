@@ -234,6 +234,10 @@ const Paint = (() => {
     ctx.putImageData(original, 0, 0)
   }
   el('discard').onclick = () => dialog.close()
+  dialog.oncancel = (e) => {
+    if (undo.length && !confirm(Language.text('放弃未应用的精修吗？')))
+      e.preventDefault()
+  }
   dialog.onclose = () => {
     space = false
     moving = null
@@ -248,11 +252,18 @@ const Paint = (() => {
     output.getContext('2d').putImageData(frame, 0, 0)
     dialog.close()
     onApply()
+    Studio.record(true)
   }
   function allowReplace() {
     return (
-      !edits.size ||
-      window.confirm('切换图片会清空当前图片的精修记录。已导出需要的版本吗？')
+      !window.Studio?.dirty ||
+      (!edits.size &&
+        !Scene.active &&
+        !Layers.active &&
+        selection === source &&
+        !el('name').hasAttribute('data-file') &&
+        !PixelStyle.current.reference) ||
+      window.confirm(Language.text('切换图片会清除未保存的修改，继续吗？'))
     )
   }
   // Only this applied scene is reproducible after opening the project.
@@ -278,5 +289,16 @@ const Paint = (() => {
     el('edited').hidden = !restored
     onApply()
   }
-  return { attach, reset, allowReplace, saveEdits, restoreEdits }
+  return {
+    attach,
+    reset,
+    allowReplace,
+    saveEdits,
+    restoreEdits,
+    capture: () => new Map(edits),
+    restore(map) {
+      edits.clear()
+      for (const [id, frame] of map) edits.set(id, frame)
+    },
+  }
 })()

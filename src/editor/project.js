@@ -68,6 +68,15 @@
       }),
     )
   }
+  window.ProjectSettings = {
+    get: getSettings,
+    restore(options) {
+      for (const id of settings) {
+        const field = el(id)
+        field[field.type === 'checkbox' ? 'checked' : 'value'] = options[id]
+      }
+    },
+  }
   function validateSettings(values) {
     for (const id of settings) {
       const field = el(id),
@@ -284,13 +293,10 @@
     selection = snapshot.part
     region = snapshot.crop
     el('crop').textContent = selection === source ? '裁剪图片' : '调整裁剪'
+    el('name').dataset.file = 'true'
     el('name').textContent = snapshot.name
     if (snapshot.scene !== null) Scene.restore(snapshot.scene, selection)
-    for (const id of settings) {
-      const field = el(id)
-      field[field.type === 'checkbox' ? 'checked' : 'value'] =
-        snapshot.options[id]
-    }
+    ProjectSettings.restore(snapshot.options)
     el('actual').setAttribute('aria-pressed', String(snapshot.actual))
     PixelStyle.restore(snapshot.style)
     convert()
@@ -312,6 +318,7 @@
       throw err
     }
     release(previous)
+    Studio.saved()
     return '已打开项目 · ' + incoming.name
   }
   async function saveFile() {
@@ -324,6 +331,7 @@
       .slice(0, 80)
     link.download = (safeName || '像素炼金') + '.pixelkit'
     link.click()
+    Studio.saved()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
     return '已请求下载项目 · ' + (blob.size / MiB).toFixed(2) + ' MiB'
   }

@@ -1,0 +1,16 @@
+name: 问题反馈 / Bug report
+description: 说明如何复现问题。Share steps to reproduce.
+body:
+  - type: markdown
+    attributes:
+      value: 内容公开。请勿提交私人素材或项目文件。This is public. Omit private files and artwork.
+  - type: textarea
+    id: details
+    attributes:
+      label: 复现步骤、预期和实际情况 / Steps, expected and actual results
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 可选诊断信息 / Optional diagnostics
