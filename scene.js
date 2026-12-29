@@ -10,7 +10,8 @@ const Scene = (() => {
     drag,
     version = 0,
     busy = false
-  const steps = []
+  const steps = [],
+    future = []
   const status = (msg) => (el('aiInfo').textContent = msg)
   const flags = [
     'muted',
@@ -22,7 +23,7 @@ const Scene = (() => {
   ]
   function reset() {
     if (!busy) AnimeAI.release()
-    steps.length = 0
+    steps.length = future.length = 0
     draft = null
     proposals = null
     if (typeof Layers !== 'undefined') Layers.reset()
@@ -68,7 +69,7 @@ const Scene = (() => {
     el('threshold').value = draft.threshold
     el('showSource').checked = false
     proposal(null)
-    steps.length = 0
+    steps.length = future.length = 0
     drag = null
     setTool('add')
     status(
@@ -231,6 +232,7 @@ const Scene = (() => {
     }
     el('faceCount').textContent = '· ' + draft.faces.length + ' 个区域'
     el('backMask').disabled = !steps.length
+    el('redoMask').disabled = !future.length
     el('muted').disabled = !work.mask
     el('cleanMask').disabled = el('threshold').disabled =
       !work.mask || !(draft.isolate || draft.muted)
@@ -243,6 +245,7 @@ const Scene = (() => {
     }
   }
   function remember() {
+    future.length = 0
     if (steps.length >= 12) steps.shift()
     steps.push({
       ...draft,
@@ -280,9 +283,12 @@ const Scene = (() => {
       preview()
     }
   el('exitScene').onclick = () => dialog.close()
-  el('backMask').onclick = () => {
-    if (!steps.length) return
-    draft = steps.pop()
+  el('backMask').onclick = () => step(steps, future)
+  el('redoMask').onclick = () => step(future, steps)
+  function step(from, to) {
+    if (!from.length || busy) return
+    to.push(draft)
+    draft = from.pop()
     for (const id of flags) el(id).checked = draft[id]
     el('threshold').value = draft.threshold
     preview()

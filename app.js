@@ -243,6 +243,10 @@ function render(
       stroke?.ink,
       (look.clean * look.weight * profile.merge) / 10000,
     )
+  const stats =
+    smart && colors.length && !dither && $('cleanup').checked
+      ? cleanupPixels(rgba, plan, stroke.ink)
+      : null
   const target = document.createElement('canvas')
   target.width = W
   target.height = H
@@ -253,12 +257,18 @@ function render(
       Math.floor((W - w) / 2),
       Math.floor((H - h) / 2),
     )
-  return { target, colors, padded: w !== W || h !== H, kind: stroke?.kind }
+  return {
+    target,
+    colors,
+    stats,
+    padded: w !== W || h !== H,
+    kind: stroke?.kind,
+  }
 }
 function convert() {
   const method = $('method').value
   const dimension = (id) => clamp(+$(id).value || pixels[id], 1, 512)
-  const { target, colors, padded, kind } = render(
+  const { target, colors, stats, padded, kind } = render(
     dimension('width'),
     dimension('height'),
     method,
@@ -283,7 +293,22 @@ function convert() {
     $('palette').value,
     colors.length > 0 && $('dither').checked,
     $('ratio').value === 'original',
+    ...(stats ? ['clean-v1'] : []),
   ])
+  $('cleanup').disabled = !colors.length || $('dither').checked
+  $('cleanStats').textContent = stats
+    ? stats.before +
+      ' → ' +
+      stats.after +
+      ' 色 · ' +
+      (stats.merged + stats.repaired) +
+      ' 格'
+    : $('cleanup').disabled
+      ? '需限色并关闭抖动'
+      : ''
+  $('cleanStats').title = stats
+    ? '精修前 · 合并 ' + stats.merged + ' 格 · 修补 ' + stats.repaired + ' 格'
+    : ''
   Paint.attach(key, pixels, colors, () => preview(false))
   $('coverageRow').hidden = $('offsetRow').hidden = $('frame').value !== 'focus'
   $('hint').textContent =
@@ -324,8 +349,9 @@ function convert() {
   $('colors').style.display = colors.length ? 'flex' : 'none'
   $('dither').disabled = !colors.length
   preview(false)
+  window.Studio?.record()
 }
-function compare(custom = false) {
+async function compare(custom = false) {
   const root = $('results')
   const style = $('outline').value === 'bold' ? 'bold' : 'auto'
   const dims = []
@@ -342,48 +368,59 @@ function compare(custom = false) {
       ])
     }
   }
-  root.replaceChildren()
-  $('conditions').textContent =
-    $('palette').selectedOptions[0].textContent +
-    ' · ' +
-    $('frame').selectedOptions[0].textContent +
-    ' · 同一选区，不含精修'
-  const locked =
-    $('ratio').value === 'original' &&
-    (!custom ||
-      (+$('cw').value === pixels.width && +$('ch').value === pixels.height))
-  for (const [w, h] of dims) {
-    const size = document.createElement('strong')
-    size.textContent = w + ' × ' + h + ' px'
-    root.append(size)
-    for (const [method, line, title] of [
-      ['detail', 'off', '细节优先 ' + $('strength').value + '%'],
-      ['smart', 'off', '智能 · 无描边'],
-      ['smart', style, style === 'bold' ? '智能 · 深色' : '智能 · 自然'],
-    ]) {
-      const { target } = render(w, h, method, line, locked)
-      const btn = document.createElement('button')
-      const full = new Image(),
-        tiny = new Image()
-      full.src = tiny.src = target.toDataURL()
-      full.className = 'zoom'
-      const actual = document.createElement('div')
-      actual.className = 'natural'
-      actual.append(tiny)
-      btn.append(title, full, actual)
-      btn.onclick = () => {
-        $('method').value = method
-        if (method === 'smart') $('outline').value = line
-        if (custom && (w !== pixels.width || h !== pixels.height))
-          $('ratio').value = 'free'
-        $('width').value = w
-        $('height').value = h
-        $('comparison').close()
-        convert()
+  const batch = document.createDocumentFragment()
+  const job = dims.some(([w, h]) => w * h >= 16384)
+    ? Work.start('正在生成预览', dims.length * 3)
+    : null
+  let index = 0
+  try {
+    $('conditions').textContent =
+      $('palette').selectedOptions[0].textContent +
+      ' · ' +
+      $('frame').selectedOptions[0].textContent +
+      ' · 同一选区，不含精修'
+    const locked =
+      $('ratio').value === 'original' &&
+      (!custom ||
+        (+$('cw').value === pixels.width && +$('ch').value === pixels.height))
+    for (const [w, h] of dims) {
+      const size = document.createElement('strong')
+      size.textContent = w + ' × ' + h + ' px'
+      batch.append(size)
+      for (const [method, line, title] of [
+        ['detail', 'off', '细节优先 ' + $('strength').value + '%'],
+        ['smart', 'off', '智能 · 无描边'],
+        ['smart', style, style === 'bold' ? '智能 · 深色' : '智能 · 自然'],
+      ]) {
+        if (job && !(await job.next(index++))) return
+        const { target } = render(w, h, method, line, locked)
+        const btn = document.createElement('button')
+        const full = new Image(),
+          tiny = new Image()
+        full.src = tiny.src = target.toDataURL()
+        full.className = 'zoom'
+        const actual = document.createElement('div')
+        actual.className = 'natural'
+        actual.append(tiny)
+        btn.append(title, full, actual)
+        btn.onclick = () => {
+          $('method').value = method
+          if (method === 'smart') $('outline').value = line
+          if (custom && (w !== pixels.width || h !== pixels.height))
+            $('ratio').value = 'free'
+          $('width').value = w
+          $('height').value = h
+          $('comparison').close()
+          convert()
+        }
+        batch.append(btn)
       }
-      root.append(btn)
     }
+    if (job && !(await job.finish())) return
+  } finally {
+    job?.close()
   }
+  root.replaceChildren(batch)
   if (!$('comparison').open) $('comparison').showModal()
 }
 $('compare').onclick = () => {
@@ -394,15 +431,17 @@ $('compare').onclick = () => {
 $('small').onclick = () => compare()
 $('custom').onclick = () => compare(true)
 $('dismiss').onclick = () => $('comparison').close()
-function replaceSource(image, name) {
+function replaceSource(image, name, userFile = false) {
   Paint.reset()
   $('comparison').close()
   $('editor').close()
   if (selection !== source) selection.close()
   source.close?.()
   source = selection = image
+  $('name').toggleAttribute('data-file', userFile)
   $('name').textContent = name
   updateSelection(image, { x: 0, y: 0, w: image.width, h: image.height })
+  Studio.saved()
 }
 for (const [id, draw] of [
   ['foxDemo', fox],
@@ -412,7 +451,10 @@ for (const [id, draw] of [
     if (!Paint.allowReplace()) return
     version++
     document.querySelector('[role=alert]').textContent = ''
-    replaceSource(draw(), '示例 · ' + $(id).textContent)
+    replaceSource(
+      draw(),
+      id === 'foxDemo' ? '示例 · 围巾小狐' : '示例 · 暮色湖畔',
+    )
   }
 }
 function preview(showOriginal) {
@@ -468,18 +510,21 @@ async function loadImage(file) {
   const id = ++version
   const alert = document.querySelector('[role=alert]')
   alert.textContent = ''
+  const job = Work.start('正在读取图片…')
   try {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
       throw Error()
     const image = await createImageBitmap(file)
-    if (id !== version) {
+    if (job.cancelled || id !== version) {
       image.close()
       return
     }
-    replaceSource(image, file.name)
+    replaceSource(image, file.name, true)
   } catch {
-    if (id === version)
+    if (!job.cancelled && id === version)
       alert.textContent = '无法读取图片，请选择有效的 PNG、JPG 或 WebP 文件。'
+  } finally {
+    job.close()
   }
 }
 $('open').onclick = () => $('file').click()
@@ -521,7 +566,8 @@ for (const key of ['width', 'height']) {
 $('ratio').onchange = () => longEdge(Math.max(pixels.width, pixels.height))
 for (const btn of document.querySelectorAll('.presets button'))
   btn.onclick = () => longEdge(+btn.textContent)
-$('outline').onchange =
+$('cleanup').onchange =
+  $('outline').onchange =
   $('method').onchange =
   $('strength').oninput =
   $('palette').onchange =
@@ -577,11 +623,18 @@ $('battleDemo').onclick = async () => {
   }
 }
 $('reset').onclick = () => {
+  if (
+    (Scene.active || Layers.active) &&
+    !confirm(Language.text('重置会清除已应用的主体和图层排布，继续吗？'))
+  )
+    return
   PixelStyle.reset()
-  Scene.reset()
+  if (Scene.active || Layers.active) Scene.reset()
+  $('shift').value = 50
   $('coverage').value = 100
   $('frame').value = 'contain'
   $('simplify').checked = false
+  $('cleanup').checked = true
   $('actual').setAttribute('aria-pressed', false)
   $('ratio').value = 'original'
   $('method').value = 'smart'

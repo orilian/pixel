@@ -86,9 +86,11 @@ const BeadChart = (() => {
       }
     return tiles
   }
-  function csv(chart) {
+  function csv(chart, en = false) {
     return (
-      '\uFEFF图纸编号,色卡色号,HEX,数量(颗)\r\n' +
+      (en
+        ? '\uFEFFID,Bead code,HEX,Quantity\r\n'
+        : '\uFEFF图纸编号,色卡色号,HEX,数量(颗)\r\n') +
       chart.legend
         .map((c) => [c.id, c.code, '#' + c.hex, c.count].join(','))
         .join('\r\n') +

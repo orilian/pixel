@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="layers.css" />
   <link rel="stylesheet" href="workspace.css" />
   <link rel="stylesheet" href="beads.css" />
+  <link rel="stylesheet" href="experience.css" />
   <header>
     <b
       ><svg
@@ -90,8 +91,16 @@
               ><button id="lakeDemo">暮色湖畔</button>
             </div>
           </details>
+          <button id="language" aria-label="语言">English</button>
+          <button id="feedbackOpen">意见反馈</button>
           <button id="guideOpen">使用与隐私</button>
-          <a id="rightsOpen" href="rights.html" target="_blank" rel="noopener noreferrer">版权声明</a>
+          <a
+            id="rightsOpen"
+            href="rights.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            >版权声明</a
+          >
           <a
             id="downloadOffline"
             hidden
@@ -104,7 +113,27 @@
       </section>
       <aside>
         <div class="bar">
-          <strong>转换设置</strong><button id="reset">重置</button>
+          <strong>转换设置</strong>
+          <span id="unsaved" hidden>未保存</span>
+          <div class="history" role="group" aria-label="参数历史">
+            <button
+              id="undoSettings"
+              title="撤销设置"
+              aria-label="撤销设置"
+              disabled
+            >
+              ↶
+            </button>
+            <button
+              id="redoSettings"
+              title="重做设置"
+              aria-label="重做设置"
+              disabled
+            >
+              ↷
+            </button>
+          </div>
+          <button id="reset">重置</button>
         </div>
         <div class="settings">
           <input
@@ -246,6 +275,12 @@
               </select>
             </div>
             <small id="edgeNote"></small>
+            <div class="row cleanupRow">
+              <label title="归并少量近色，修补断线，保护高光与五官。"
+                ><input type="checkbox" id="cleanup" checked /> 画面净化</label
+              >
+              <small id="cleanStats" aria-live="polite"></small>
+            </div>
           </div>
           <div class="row" id="strengthRow">
             <label for="strength">细节强度</label
@@ -375,16 +410,58 @@
       </div>
     </div>
   </dialog>
+  <dialog id="feedback" aria-labelledby="feedbackTitle">
+    <div class="bar">
+      <strong id="feedbackTitle">意见反馈</strong
+      ><button id="feedbackClose">关闭</button>
+    </div>
+    <p>反馈将公开发布。诊断信息可选，请先核对内容，勿提交私密素材。</p>
+    <textarea
+      readonly
+      id="diagnostics"
+      rows="6"
+      aria-label="复制诊断信息"
+    ></textarea>
+    <button id="copyInfo">复制诊断信息</button>
+    <div class="row">
+      <a
+        href="https://github.com/orilian/pixel/issues/new?template=bug.yml"
+        target="_blank"
+        rel="noopener noreferrer"
+        >报告问题 ↗</a
+      >
+      <a
+        href="https://github.com/orilian/pixel/issues/new?template=idea.yml"
+        target="_blank"
+        rel="noopener noreferrer"
+        >功能建议 ↗</a
+      >
+    </div>
+  </dialog>
+  <dialog id="workProgress" aria-labelledby="workLabel">
+    <strong id="workLabel"></strong>
+    <progress id="progressValue"></progress>
+    <button id="stopWork">取消</button>
+  </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="bar">
       <strong id="guideTitle">使用与隐私</strong
       ><button id="guideClose" autofocus>关闭</button>
     </div>
-    <p class="caution">个人非商业使用免费。请确认原图与参考素材的使用权。
-        <a href="rights.html" target="_blank" rel="noopener noreferrer">版权与使用声明</a> ·
-        <a href="rights.html#contact" target="_blank" rel="noopener noreferrer">权利反馈</a>
-      </p>
-      <h2>从一张图片开始</h2>
+    <p class="caution">
+      个人非商业使用免费。请确认原图与参考素材的使用权。
+      <a href="rights.html" target="_blank" rel="noopener noreferrer"
+        >版权与使用声明</a
+      >
+      ·
+      <a
+        href="rights.html#contact"
+        target="_blank"
+        rel="noopener noreferrer"
+        >权利反馈</a
+      >
+    </p>
+    <h2>从一张图片开始</h2>
     <ol>
       <li>
         <strong>导入原画</strong>。也可以拖入、粘贴
@@ -436,6 +513,7 @@
         <div class="row">
           <label><input type="checkbox" id="showSource" /> 查看原图</label
           ><button id="backMask">撤销一笔</button
+          ><button id="redoMask">重做一笔</button
           ><button id="resetMask">清除标记</button>
         </div>
         <p id="aiInfo" role="status"></p>
@@ -572,9 +650,13 @@
     <div class="row coords"></div>
     <button class="primary" id="apply">应用裁剪</button>
   </dialog>
+  <script src="english.js"></script>
+  <script src="language.js"></script>
+  <script src="progress.js"></script>
   <script src="pixel.js"></script>
   <script src="demo.js"></script>
   <script src="smart.js"></script>
+  <script src="cleanup.js"></script>
   <script src="paint.js"></script>
   <script src="anime-lbp.js"></script>
   <script src="faces.js"></script>
@@ -593,4 +675,5 @@
   <script src="bead-chart.js"></script>
   <script src="bead-sheets.js"></script>
   <script src="beads.js"></script>
+  <script src="experience.js"></script>
 </html>
