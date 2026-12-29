@@ -20,6 +20,11 @@ const Work = (() => {
       close() {
         if (job === token) stop()
       },
+      async finish() {
+        bar.value = bar.max
+        await tick()
+        return !token.cancelled
+      },
       async next(i) {
         if (token.cancelled) return false
         if (total) {

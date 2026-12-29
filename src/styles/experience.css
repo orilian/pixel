@@ -158,3 +158,32 @@ html:lang(en) #beadList > div {
     position: relative;
   }
 }
+.cleanupRow {
+  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cleanupRow small {
+  font-size: 11px;
+  color: #bfb2e3;
+}
+
+#offsetRow label,
+#coverageRow label {
+  white-space: nowrap;
+}
+#styling #lookMix,
+#styling #tidy,
+#offsetRow #shift,
+#coverageRow #coverage {
+  min-width: 48px;
+  flex: 1;
+  width: auto;
+}
+#offsetRow #recenter {
+  white-space: nowrap;
+}
+#workProgress #stopWork {
+  min-height: 40px;
+  min-width: 84px;
+}

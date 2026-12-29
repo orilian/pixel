@@ -149,9 +149,11 @@ window.Studio = (() => {
       ? ['undo', 'redo']
       : $('separate').open
         ? ['backMask', 'redoMask']
-        : document.querySelector('dialog[open]')
-          ? null
-          : ['undoSettings', 'redoSettings']
+        : $('layerDialog').open
+          ? ['layerUndo', 'layerRedo']
+          : document.querySelector('dialog[open]')
+            ? null
+            : ['undoSettings', 'redoSettings']
     if (!pair) return
     e.preventDefault()
     $(pair[Number(key === 'y' || e.shiftKey)]).click()
@@ -159,6 +161,7 @@ window.Studio = (() => {
   window.addEventListener('beforeunload', (e) => {
     if (
       current === checkpoint &&
+      !($('layerDialog').open && !$('layerUndo').disabled) &&
       !($('paint').open && !$('undo').disabled) &&
       !($('separate').open && !$('backMask').disabled)
     )
@@ -183,13 +186,13 @@ $('feedbackOpen').onclick = () => {
     navigator.userAgent.match(/(?:Edg|Firefox|Chrome|Version)\/\d+/g)?.pop() ||
     'Other'
   $('diagnostics').value = [
-    'Pixel Alchemy 1.2.0 · ' +
+    'Pixel Alchemy 1.3.0 · ' +
       (location.protocol === 'file:' ? 'local' : 'web'),
     browser + ' · ' + document.documentElement.lang,
     'Canvas ' + pixels.width + ' × ' + pixels.height,
     'Method ' + $('method').value + ' · ' + $('outline').value,
     'Palette ' + $('palette').value + ' · dither ' + $('dither').checked,
-    'Style ' + PixelStyle.current.style,
+    'Style ' + PixelStyle.current.style + ' · cleanup ' + $('cleanup').checked,
   ].join('\n')
   $('copyInfo').textContent = '复制诊断信息'
   $('feedback').showModal()

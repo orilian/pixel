@@ -328,6 +328,7 @@ const PixelStyle = (() => {
         }
         nodes.push(button)
       }
+      if (job && !(await job.finish())) return
     } finally {
       job?.close()
     }

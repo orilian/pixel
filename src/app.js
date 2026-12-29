@@ -243,6 +243,10 @@ function render(
       stroke?.ink,
       (look.clean * look.weight * profile.merge) / 10000,
     )
+  const stats =
+    smart && colors.length && !dither && $('cleanup').checked
+      ? cleanupPixels(rgba, plan, stroke.ink)
+      : null
   const target = document.createElement('canvas')
   target.width = W
   target.height = H
@@ -253,12 +257,18 @@ function render(
       Math.floor((W - w) / 2),
       Math.floor((H - h) / 2),
     )
-  return { target, colors, padded: w !== W || h !== H, kind: stroke?.kind }
+  return {
+    target,
+    colors,
+    stats,
+    padded: w !== W || h !== H,
+    kind: stroke?.kind,
+  }
 }
 function convert() {
   const method = $('method').value
   const dimension = (id) => clamp(+$(id).value || pixels[id], 1, 512)
-  const { target, colors, padded, kind } = render(
+  const { target, colors, stats, padded, kind } = render(
     dimension('width'),
     dimension('height'),
     method,
@@ -283,7 +293,22 @@ function convert() {
     $('palette').value,
     colors.length > 0 && $('dither').checked,
     $('ratio').value === 'original',
+    ...(stats ? ['clean-v1'] : []),
   ])
+  $('cleanup').disabled = !colors.length || $('dither').checked
+  $('cleanStats').textContent = stats
+    ? stats.before +
+      ' → ' +
+      stats.after +
+      ' 色 · ' +
+      (stats.merged + stats.repaired) +
+      ' 格'
+    : $('cleanup').disabled
+      ? '需限色并关闭抖动'
+      : ''
+  $('cleanStats').title = stats
+    ? '精修前 · 合并 ' + stats.merged + ' 格 · 修补 ' + stats.repaired + ' 格'
+    : ''
   Paint.attach(key, pixels, colors, () => preview(false))
   $('coverageRow').hidden = $('offsetRow').hidden = $('frame').value !== 'focus'
   $('hint').textContent =
@@ -391,6 +416,7 @@ async function compare(custom = false) {
         batch.append(btn)
       }
     }
+    if (job && !(await job.finish())) return
   } finally {
     job?.close()
   }
@@ -540,7 +566,8 @@ for (const key of ['width', 'height']) {
 $('ratio').onchange = () => longEdge(Math.max(pixels.width, pixels.height))
 for (const btn of document.querySelectorAll('.presets button'))
   btn.onclick = () => longEdge(+btn.textContent)
-$('outline').onchange =
+$('cleanup').onchange =
+  $('outline').onchange =
   $('method').onchange =
   $('strength').oninput =
   $('palette').onchange =
@@ -607,6 +634,7 @@ $('reset').onclick = () => {
   $('coverage').value = 100
   $('frame').value = 'contain'
   $('simplify').checked = false
+  $('cleanup').checked = true
   $('actual').setAttribute('aria-pressed', false)
   $('ratio').value = 'original'
   $('method').value = 'smart'

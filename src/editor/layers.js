@@ -13,7 +13,7 @@ const Layers = (() => {
   const dialog = document.createElement('dialog')
   dialog.id = 'layerDialog'
   dialog.innerHTML = `
- <div class="bar"><strong>图层与排布</strong><button id="layerCancel">取消</button></div>
+ <div class="bar"><strong>图层与排布</strong><div class="row"><button id="layerUndo">撤销</button><button id="layerRedo">重做</button><button id="layerCancel">取消</button></div></div>
  <div class="layerLayout">
    <div>
      <div id="layerPreview"><canvas id="layerArt" aria-label="拖动图层"></canvas></div>
@@ -294,7 +294,40 @@ const Layers = (() => {
     }
     draw()
   }
+  // Store only transform metadata. A drag or slider gesture is one step.
+  const past = [],
+    future = []
+  let last,
+    gesture = null
+  dialog.addEventListener('pointerdown', (e) => {
+    if (e.target === view || e.target.type === 'range')
+      gesture = { started: false }
+  })
+  for (const type of ['pointerup', 'pointercancel', 'blur'])
+    window.addEventListener(type, () => (gesture = null))
+  function moveHistory(from, to) {
+    if (!from.length) return
+    to.push(last)
+    last = from.pop()
+    editing = JSON.parse(last)
+    drag = gesture = null
+    select(selected)
+  }
+  el('layerUndo').onclick = () => moveHistory(past, future)
+  el('layerRedo').onclick = () => moveHistory(future, past)
   function draw() {
+    const next = JSON.stringify(editing)
+    if (last !== next) {
+      if (!gesture?.started) {
+        past.push(last)
+        if (past.length > 32) past.shift()
+        if (gesture) gesture.started = true
+      }
+      future.length = 0
+      last = next
+    }
+    el('layerUndo').disabled = !past.length
+    el('layerRedo').disabled = !future.length
     const [W, H] = dimensions()
     const { clipped, visible } = paint(view, editing, W, H)
     const layer = current()
@@ -551,6 +584,9 @@ const Layers = (() => {
       return
     }
     editing = saved ? clone(saved) : initial(...dimensions())
+    past.length = future.length = 0
+    last = JSON.stringify(editing)
+    gesture = null
     dialog.showModal()
     select(
       editing.layers.find((l) => l.visible && l.id === 'hero')?.id ??

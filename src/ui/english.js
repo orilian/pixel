@@ -473,6 +473,10 @@ const english = {
     'Discard unsaved changes and switch images?',
   '重置会清除已应用的主体和图层排布，继续吗？':
     'Resetting clears the subject and layer layout. Continue?',
+  需限色并关闭抖动: 'Use a palette, no dither',
+  '精修前 · 合并': 'Before edits · merged',
+  '格 · 修补': 'cells · repaired',
+  格: 'cells',
   画面净化: 'Clean up',
   '归并少量近色，修补断线，保护高光与五官。':
     'Merge rare shades and reconnect lines while preserving highlights and facial details.',
@@ -481,6 +485,6 @@ const english = {
   重做设置: 'Redo settings',
   重做一笔: 'Redo',
   实际用色: 'Colors used',
-  语言: 'Language',
+  语言: 'Switch language',
   '放弃未应用的精修吗？': 'Discard unapplied edits?',
 }

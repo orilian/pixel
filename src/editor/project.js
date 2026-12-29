@@ -19,6 +19,7 @@
     'strength',
     'palette',
     'simplify',
+    'cleanup',
     'dither',
     'grid',
     'scale',
@@ -198,6 +199,8 @@
       typeof doc.options?.lock === 'boolean'
     )
       doc.options.ratio = doc.options.lock ? 'original' : 'free'
+    if (doc.options && doc.options.cleanup === undefined)
+      doc.options.cleanup = false
     validateSettings(doc.options)
     const png = file.slice(start, end, 'image/png')
     const ihdr = new DataView(await png.slice(0, 24).arrayBuffer())

@@ -41,6 +41,14 @@ with sync_playwright() as pw:
     assert before == image()
     t.click('#redoSettings')
     assert painted == image()
+    t.click('#layers')
+    prev=t.input_value('#layerSize')
+    t.locator('#layerSize').evaluate("s=>{s.value=80;s.dispatchEvent(new Event('input'))}")
+    t.click('#layerUndo')
+    assert t.input_value('#layerSize')==prev
+    t.click('#layerRedo')
+    assert t.input_value('#layerSize')=='80'
+    t.click('#layerCancel')
     t.fill('#width','256')
     large = image()
     assert t.evaluate('''() => {

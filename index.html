@@ -275,6 +275,12 @@
               </select>
             </div>
             <small id="edgeNote"></small>
+            <div class="row cleanupRow">
+              <label title="归并少量近色，修补断线，保护高光与五官。"
+                ><input type="checkbox" id="cleanup" checked /> 画面净化</label
+              >
+              <small id="cleanStats" aria-live="polite"></small>
+            </div>
           </div>
           <div class="row" id="strengthRow">
             <label for="strength">细节强度</label
@@ -652,6 +658,7 @@
   <script src="src/core/pixel.js"></script>
   <script src="assets/examples/demo.js"></script>
   <script src="src/core/smart.js"></script>
+  <script src="src/core/cleanup.js"></script>
   <script src="src/editor/paint.js"></script>
   <script src="assets/models/anime-lbp.js"></script>
   <script src="src/core/faces.js"></script>

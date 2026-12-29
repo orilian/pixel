@@ -125,7 +125,7 @@ const BeadSheets = (() => {
         ' of ' +
         total
     text(c, '像素炼金  /  拼豆图纸', 48, 51, 36, 'left', ink, 700)
-    text(c, label, W - 48, 51, 26, 'right', '#5941ac', 650)
+    text(c, label, W - 48, 51, 26, 'right', '#5941ac', 650, W - 670)
     text(
       c,
       chart.w +
@@ -146,6 +146,10 @@ const BeadSheets = (() => {
       48,
       103,
       24,
+      'left',
+      ink,
+      500,
+      W - 96,
     )
     const left = Math.floor((W - (full ? area.w : span) * step) / 2)
     drawGrid(c, chart, area, left, top, step, opt.ids)
